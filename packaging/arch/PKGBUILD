@@ -1,0 +1,29 @@
+# Maintainer: 7x <info@se7enx.com>
+pkgname=libexponentialcms
+pkgver=0.0.1
+pkgrel=1
+pkgdesc="C client of the Exponential CMS content REST API, with expcat and expread"
+arch=('x86_64' 'aarch64' 'i686' 'armv7h')
+url="https://github.com/se7enxweb/exponentialcms-client-c"
+license=('MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later')
+depends=('curl' 'ncurses')
+makedepends=('cmake')
+source=("https://github.com/se7enxweb/exponentialcms-client-c/releases/download/v$pkgver/exponentialcms-client-c-$pkgver.tar.gz")
+sha256sums=('0000000000000000000000000000000000000000000000000000000000000000')
+
+build() {
+  cmake -B build -S "exponentialcms-client-c-$pkgver" \
+    -DCMAKE_BUILD_TYPE=None \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DEXP_TRANSPORT=curl
+  cmake --build build
+}
+
+check() {
+  ctest --test-dir build --output-on-failure
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 "exponentialcms-client-c-$pkgver/LICENSE-MIT" "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"
+}

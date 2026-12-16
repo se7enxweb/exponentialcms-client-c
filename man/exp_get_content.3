@@ -1,0 +1,59 @@
+.\" SPDX-FileCopyrightText: 2026 7x (se7enx.com), Exponential Foundation and 7x
+.\" SPDX-License-Identifier: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
+.TH EXP_GET_CONTENT 3 "2026-12-16" "libexponentialcms 0.0.1" "Library Functions Manual"
+.SH NAME
+exp_get_content, exp_get_content_by_remote_id, exp_get_location, exp_list_children, exp_search, exp_resolve_path,
+exp_list_classes, exp_get_class, exp_get_version, exp_get_open_api_document \- the operations of the content REST API
+.SH SYNOPSIS
+.nf
+.B #include <exponential/exp_client.h>
+.PP
+.BI "ExpContent *exp_get_content(ExpClient *" c ", long " content_id ", const char *" lang ,
+.BI "                            const char *" image_aliases );
+.BI "ExpContent *exp_get_content_by_remote_id(ExpClient *" c ", const char *" remote_id ,
+.BI "                            const char *" lang ", const char *" image_aliases );
+.BI "ExpContent *exp_get_location(ExpClient *" c ", long " location_id ", const char *" lang ,
+.BI "                            const char *" image_aliases );
+.BI "ExpContentPage *exp_list_children(ExpClient *" c ", long " location_id ", const char *" lang ,
+.BI "                            const char *" image_aliases ", long " limit ", long " offset ,
+.BI "                            const char *" cursor ", const char *" sort ", const char *" order ,
+.BI "                            const char *" class_ ", long " depth );
+.BI "ExpContentPage *exp_search(ExpClient *" c ", const char *" q ", const char *" class_ ,
+.BI "                            long " parent_location_id ", const char *" lang ,
+.BI "                            const char *" image_aliases ", long " limit ", long " offset ,
+.BI "                            const char *" cursor );
+.BI "ExpContent *exp_resolve_path(ExpClient *" c ", const char *" path ", const char *" lang ,
+.BI "                            const char *" image_aliases );
+.BI "ExpContentClassList *exp_list_classes(ExpClient *" c );
+.BI "ExpContentClass *exp_get_class(ExpClient *" c ", const char *" identifier );
+.BI "ExpVersion *exp_get_version(ExpClient *" c );
+.BI "ExpDocument *exp_get_open_api_document(ExpClient *" c );
+.fi
+.SH DESCRIPTION
+One function per operation of the contract (\fIexp_api.h\fR, generated): \fBGET /content/{id}\fR,
+\fB/content/remote/{remoteId}\fR, \fB/locations/{id}\fR, \fB/locations/{id}/children\fR, \fB/search\fR,
+\fB/resolve\fR, \fB/classes\fR, \fB/classes/{identifier}\fR, \fB/version\fR and \fB/openapi.json\fR.
+.PP
+Pass NULL for an optional string and \fBEXP_UNSET\fR for an optional integer. \fIlang\fR is a language code
+(\fIeng\-US\fR), \fIimage_aliases\fR a comma-separated list of image aliases to render. A page is limited by
+\fIlimit\fR and moved on by \fIoffset\fR, or by \fIcursor\fR (the \fInext_cursor\fR of the page before).
+.PP
+An \fBExpContent\fR has \fIid\fR, \fIremote_id\fR, \fIclass_identifier\fR, \fIclass_name\fR, \fIname\fR,
+\fIlanguage\fR, \fIlanguages\fR (with \fIlanguages_count\fR), \fIpublished\fR, \fImodified\fR, \fIowner_id\fR,
+\fIsection_id\fR, \fImain_location_id\fR, \fIurl\fR, \fIlocation\fR (an \fBExpLocation\fR, or NULL) and
+\fIfields\fR, the class's fields as JSON (see
+.BR exp_json_parse (3)).
+An \fBExpContentPage\fR has \fIitems\fR with \fIitems_count\fR, \fItotal\fR, \fIlimit\fR, \fIoffset\fR,
+\fInext_cursor\fR and \fIlinks\fR. Every struct also has \fIraw\fR, the JSON it was read from. \fIexp_api.h\fR
+lists every field.
+.SH RETURN VALUE
+The answer, released with
+.BR exp_free (3),
+or NULL; then
+.BR exp_client_error (3)
+says why and
+.BR exp_client_status (3)
+gives the HTTP status.
+.SH SEE ALSO
+.BR libexponentialcms (3),
+.BR exp_client_new (3)

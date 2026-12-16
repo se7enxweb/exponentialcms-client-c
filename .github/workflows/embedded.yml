@@ -1,0 +1,120 @@
+name: Embedded
+
+# The embedded builds, on GitHub-hosted runners: the ESP-IDF example in the official ESP-IDF container (esp32,
+# Xtensa, and esp32c3, RISC-V), the Zephyr sample in the official Zephyr CI container (frdm_k64f, Cortex-M4F), the
+# FreeRTOS + lwIP + Mbed TLS example with arm-none-eabi-gcc, and the host library. Each job writes the footprint
+# (flash and RAM of the library and of the whole image) to its summary and to an artifact. Nothing is flashed or run
+# on a board. The release workflow calls this one.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  esp-idf:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        idf: [v5.5.7, v6.1.1]
+        target: [esp32, esp32c3]
+    name: esp-idf ${{ matrix.idf }} ${{ matrix.target }}
+    container: espressif/idf:${{ matrix.idf }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the expcat example
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh" >/dev/null
+          cd embedded/esp-idf/examples/expcat
+          idf.py set-target ${{ matrix.target }}
+          idf.py build
+          mkdir -p "$GITHUB_WORKSPACE/footprint"
+          out="$GITHUB_WORKSPACE/footprint/esp-idf-${{ matrix.idf }}-${{ matrix.target }}.txt"
+          { echo "## ESP-IDF ${{ matrix.idf }}, ${{ matrix.target }}"; echo '```'; idf.py size; \
+            idf.py size-components | grep -E 'Archive|libexponentialcms|libesp_http_client|libmbedtls|libmbedcrypto|libmbedx509|lwip|Total'; echo '```'; } > "$out" 2>&1
+          cat "$out" >> "$GITHUB_STEP_SUMMARY"
+          cat "$out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: footprint-esp-idf-${{ matrix.idf }}-${{ matrix.target }}
+          path: footprint/
+
+  zephyr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Room for the Zephyr CI image
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - uses: actions/checkout@v4
+        with:
+          path: ws/exponentialcms-client-c
+      - name: Build the expcat sample (Zephyr v4.5.0, frdm_k64f)
+        run: |
+          docker run --rm -u root -v "$PWD/ws:/workdir" -w /workdir ghcr.io/zephyrproject-rtos/ci:v0.30.0 bash -c '
+            set -e
+            git config --global --add safe.directory "*"
+            west init -l --mf embedded/zephyr/west.yml exponentialcms-client-c
+            west update --narrow -o=--depth=1
+            west zephyr-export
+            west build -b frdm_k64f -d build exponentialcms-client-c/embedded/zephyr/samples/expcat 2>&1 | tee build.log
+            arm-zephyr-eabi-size build/zephyr/zephyr.elf > size.txt || /opt/toolchains/zephyr-sdk-*/arm-zephyr-eabi/bin/arm-zephyr-eabi-size build/zephyr/zephyr.elf > size.txt
+          '
+      - name: Footprint
+        run: |
+          sudo apt-get install -y -q gawk >/dev/null
+          mkdir -p footprint
+          out=footprint/zephyr-frdm_k64f.txt
+          { echo "## Zephyr v4.5.0, frdm_k64f"; echo '```'; grep -A4 'Memory region' ws/build.log; cat ws/size.txt; \
+            sh ws/exponentialcms-client-c/embedded/freertos-lwip/footprint.sh ws/build/zephyr/zephyr.map | grep -E 'library|exponentialcms|mbed|http|net|subsys__net'; echo '```'; } > $out
+          cat $out >> "$GITHUB_STEP_SUMMARY"
+          cat $out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: footprint-zephyr
+          path: footprint/
+
+  freertos-lwip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q gcc-arm-none-eabi libnewlib-arm-none-eabi gawk
+      - name: Build the FreeRTOS + lwIP + Mbed TLS example (Cortex-M4F)
+        run: |
+          cd embedded/freertos-lwip
+          ./fetch.sh
+          make -j4
+          mkdir -p "$GITHUB_WORKSPACE/footprint"
+          { echo "## FreeRTOS + lwIP + Mbed TLS, Cortex-M4F (arm-none-eabi-gcc $(arm-none-eabi-gcc -dumpversion), -Os)"; echo '```'; cat build/footprint.txt; echo '```'; } > "$GITHUB_WORKSPACE/footprint/freertos-lwip.txt"
+          cat "$GITHUB_WORKSPACE/footprint/freertos-lwip.txt" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: footprint-freertos-lwip
+          path: footprint/
+
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libcurl4-openssl-dev libmbedtls-dev libncurses-dev pkgconf
+      - name: The library on Linux x86_64 (gcc -Os), per transport
+        run: |
+          mkdir -p footprint
+          out=footprint/host.txt
+          echo "## Linux x86_64, gcc $(gcc -dumpversion) -Os" > $out
+          for t in curl mbedtls plain; do
+            make clean >/dev/null
+            make TRANSPORT=$t CFLAGS=-Os LIBRARIES="libexponentialcms.a .shlib-stamp" TOOLS= >/dev/null
+            { echo "### $t"; echo '```'; size -t libexponentialcms.a | tail -n +1; size libexponentialcms.so.0.0.1; echo '```'; } >> $out
+          done
+          cat $out >> "$GITHUB_STEP_SUMMARY"
+          cat $out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: footprint-host
+          path: footprint/

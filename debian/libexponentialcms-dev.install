@@ -1,0 +1,6 @@
+usr/include/exponential
+usr/lib/*/libexponentialcms.so
+usr/lib/*/libexponentialcms.a
+usr/lib/*/pkgconfig/libexponentialcms.pc
+usr/lib/*/cmake/ExponentialCMS
+usr/share/man/man3

@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 7x (se7enx.com), Exponential Foundation and 7x
+# SPDX-License-Identifier: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
+menu "libexponentialcms"
+
+config EXPONENTIALCMS_MAX_ANSWER_KB
+    int "Largest answer accepted (KiB, from the heap)"
+    default 256
+    help
+        An answer of the API is read into one buffer on the heap and parsed there; a list of 25 items with their
+        fields is typically 20 to 60 KiB.
+
+endmenu

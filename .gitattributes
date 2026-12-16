@@ -1,0 +1,4 @@
+# The packaging recipes are not part of the source archive (scripts/dist.sh): their checksums describe it.
+/packaging export-ignore
+/debian export-ignore
+/.github export-ignore

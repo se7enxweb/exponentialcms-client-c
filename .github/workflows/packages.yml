@@ -1,0 +1,86 @@
+name: Packages
+
+# The packaging recipes build packages from the source archive (scripts/dist.sh), on GitHub-hosted runners: Debian
+# (debian/, in debian:stable), Fedora (packaging/rpm, in fedora:latest), Alpine (packaging/alpine) and Arch
+# (packaging/arch). Each runs the tests of the build and installs the package. Nothing is uploaded to a
+# distribution. The release workflow calls this one.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  debian:
+    runs-on: ubuntu-latest
+    container: debian:stable
+    steps:
+      - run: apt-get update -q && apt-get install -y -q build-essential devscripts debhelper cmake pkgconf libcurl4-openssl-dev libncurses-dev git
+      - uses: actions/checkout@v4
+      - name: dpkg-buildpackage
+        run: |
+          git config --global --add safe.directory "$PWD"
+          sh scripts/dist.sh
+          v=$(cat VERSION)
+          mkdir -p ../pkg && cp dist/exponentialcms-client-c-$v.tar.gz ../pkg/libexponentialcms_$v.orig.tar.gz
+          cd ../pkg && tar xzf libexponentialcms_$v.orig.tar.gz && cp -r "$GITHUB_WORKSPACE/debian" exponentialcms-client-c-$v/
+          cd exponentialcms-client-c-$v && dpkg-buildpackage -us -uc
+          cd .. && ls -l && dpkg -i libexponentialcms0_*.deb libexponentialcms-dev_*.deb exponentialcms-utils_*.deb
+          expcat -V
+          cc "$GITHUB_WORKSPACE/tests/consumer/main.c" -o consumer $(pkg-config --cflags --libs libexponentialcms) && ./consumer
+
+  fedora:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - run: dnf install -y -q rpm-build gcc cmake 'pkgconfig(libcurl)' 'pkgconfig(ncursesw)' git tar gzip python3
+      - uses: actions/checkout@v4
+      - name: rpmbuild
+        run: |
+          git config --global --add safe.directory "$PWD"
+          sh scripts/dist.sh
+          mkdir -p ~/rpmbuild/SOURCES && cp dist/*.tar.gz ~/rpmbuild/SOURCES/
+          rpmbuild -ba packaging/rpm/libexponentialcms.spec
+          dnf install -y ~/rpmbuild/RPMS/*/libexponentialcms-*.rpm
+          expcat -V
+          cc tests/consumer/main.c -o consumer $(pkg-config --cflags --libs libexponentialcms) && ./consumer
+
+  alpine:
+    runs-on: ubuntu-latest
+    container: alpine:latest
+    steps:
+      - run: apk add --no-cache alpine-sdk cmake samurai curl-dev ncurses-dev git sudo
+      - uses: actions/checkout@v4
+      - name: abuild
+        run: |
+          git config --global --add safe.directory "$PWD"
+          sh scripts/dist.sh
+          adduser -D builder && addgroup builder abuild
+          mkdir -p /home/builder/pkg && cp packaging/alpine/APKBUILD dist/*.tar.gz /home/builder/pkg/
+          chown -R builder /home/builder
+          su builder -c 'cd ~/pkg && abuild-keygen -a -n -q && SRCDEST=$HOME/pkg abuild -d'
+          cp /home/builder/.abuild/*.rsa.pub /etc/apk/keys/
+          apk add --no-cache /home/builder/packages/*/*/libexponentialcms-[0-9]*.apk /home/builder/packages/*/*/libexponentialcms-tools-*.apk
+          expcat -V
+
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed base-devel cmake curl ncurses git
+      - uses: actions/checkout@v4
+      - name: makepkg
+        run: |
+          git config --global --add safe.directory "$PWD"
+          sh scripts/dist.sh
+          useradd -m builder
+          mkdir -p /home/builder/pkg && cp packaging/arch/PKGBUILD dist/*.tar.gz /home/builder/pkg/
+          chown -R builder /home/builder
+          su builder -c 'cd ~/pkg && makepkg --skipchecksums -f'
+          pacman -U --noconfirm /home/builder/pkg/libexponentialcms-*.pkg.tar.zst
+          expcat -V

@@ -1,0 +1,2 @@
+version=4
+https://github.com/se7enxweb/exponentialcms-client-c/releases/latest .*/exponentialcms-client-c-(\d[\d.]*)\.tar\.gz

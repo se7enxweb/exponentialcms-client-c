@@ -1,0 +1,183 @@
+# libexponentialcms - CMake 3.18 or later: the static and the shared library, expcat, expread, the tests, the
+# pkg-config file and a CMake package (find_package(ExponentialCMS) -> ExponentialCMS::exponentialcms and
+# ExponentialCMS::exponentialcms_static).
+#
+#   cmake -B build && cmake --build build && ctest --test-dir build
+#   cmake -B build -DEXP_TRANSPORT=mbedtls       sockets with Mbed TLS 2.28 or 3.6
+#   cmake -B build -DEXP_TRANSPORT=plain         sockets without TLS (http:// only)
+#   cmake --install build --prefix /usr/local
+#
+# SPDX-FileCopyrightText: 2026 7x (se7enx.com), Exponential Foundation and 7x
+# SPDX-License-Identifier: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
+
+cmake_minimum_required(VERSION 3.18)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" EXP_VERSION LIMIT_COUNT 1)
+project(libexponentialcms VERSION ${EXP_VERSION} LANGUAGES C)
+
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
+set(EXP_TRANSPORT "curl" CACHE STRING "curl, mbedtls or plain")
+set_property(CACHE EXP_TRANSPORT PROPERTY STRINGS curl mbedtls plain)
+option(EXP_BUILD_SHARED "the shared library" ON)
+option(EXP_BUILD_STATIC "the static library" ON)
+option(EXP_BUILD_TOOLS "expcat and expread" ON)
+option(EXP_BUILD_EXPREAD "expread (curses)" ON)
+option(EXP_BUILD_TESTS "the tests" ON)
+set(EXP_SOVERSION 0)
+
+set(EXP_CORE src/exp_json.c src/exp_client.c src/exp_api.c)
+set(EXP_PUBLIC_HEADERS include/exponential/exp_client.h include/exponential/exp_json.h include/exponential/exp_api.h)
+
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+  add_compile_options(-Wall -Wextra -Wno-unused-parameter)
+endif()
+
+# ------------------------------------------------------------------ the transport
+set(EXP_NET_DEFS "")
+set(EXP_NET_LIBS "")
+set(EXP_PC_REQUIRES "")
+set(EXP_PC_LIBS "")
+set(EXP_DEPENDENCY "")
+if(EXP_TRANSPORT STREQUAL "curl")
+  find_package(CURL REQUIRED)
+  set(EXP_NET src/exp_net_curl.c)
+  set(EXP_NET_DEFS EXP_NATIVE_HTTP)
+  set(EXP_NET_LIBS CURL::libcurl)
+  set(EXP_PC_REQUIRES libcurl)
+  set(EXP_DEPENDENCY "find_dependency(CURL)")
+elseif(EXP_TRANSPORT STREQUAL "mbedtls" OR EXP_TRANSPORT STREQUAL "plain")
+  set(EXP_NET src/exp_net_socket.c)
+  if(EXP_TRANSPORT STREQUAL "plain")
+    set(EXP_NET_DEFS EXP_NO_TLS)
+  else()
+    find_path(MBEDTLS_INCLUDE_DIR mbedtls/ssl.h REQUIRED)
+    find_library(MBEDTLS_LIBRARY mbedtls REQUIRED)
+    find_library(MBEDX509_LIBRARY mbedx509 REQUIRED)
+    find_library(MBEDCRYPTO_LIBRARY mbedcrypto REQUIRED)
+    set(EXP_NET_LIBS ${MBEDTLS_LIBRARY} ${MBEDX509_LIBRARY} ${MBEDCRYPTO_LIBRARY})
+    set(EXP_PC_LIBS "-lmbedtls -lmbedx509 -lmbedcrypto")
+  endif()
+  if(CMAKE_SYSTEM_NAME STREQUAL "SunOS")
+    list(APPEND EXP_NET_LIBS socket nsl)
+  endif()
+else()
+  message(FATAL_ERROR "EXP_TRANSPORT must be curl, mbedtls or plain")
+endif()
+message(STATUS "libexponentialcms ${EXP_VERSION}: transport ${EXP_TRANSPORT}")
+
+set(EXP_TARGETS "")
+foreach(kind shared static)
+  string(TOUPPER ${kind} KIND)
+  if(NOT EXP_BUILD_${KIND})
+    continue()
+  endif()
+  if(kind STREQUAL "shared")
+    set(t exponentialcms)
+    add_library(${t} SHARED ${EXP_CORE} ${EXP_NET})
+    set_target_properties(${t} PROPERTIES VERSION ${EXP_VERSION} SOVERSION ${EXP_SOVERSION})
+  else()
+    set(t exponentialcms_static)
+    add_library(${t} STATIC ${EXP_CORE} ${EXP_NET})
+    set_target_properties(${t} PROPERTIES OUTPUT_NAME exponentialcms POSITION_INDEPENDENT_CODE ON)
+  endif()
+  target_include_directories(${t} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+                                         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}> PRIVATE src)
+  target_compile_definitions(${t} PRIVATE ${EXP_NET_DEFS})
+  if(EXP_TRANSPORT STREQUAL "mbedtls")
+    target_include_directories(${t} PRIVATE ${MBEDTLS_INCLUDE_DIR})
+  endif()
+  if(kind STREQUAL "shared")
+    target_link_libraries(${t} PRIVATE ${EXP_NET_LIBS})
+  else()
+    target_link_libraries(${t} PUBLIC ${EXP_NET_LIBS})
+  endif()
+  add_library(ExponentialCMS::${t} ALIAS ${t})
+  list(APPEND EXP_TARGETS ${t})
+endforeach()
+if(NOT EXP_TARGETS)
+  message(FATAL_ERROR "EXP_BUILD_SHARED and EXP_BUILD_STATIC are both OFF")
+endif()
+# the programs and the tests link the static library when there is one
+if(TARGET exponentialcms_static)
+  set(EXP_LINK exponentialcms_static)
+else()
+  set(EXP_LINK exponentialcms)
+endif()
+
+# ------------------------------------------------------------------ programs
+if(EXP_BUILD_TOOLS)
+  add_executable(expcat tools/expcat.c)
+  target_link_libraries(expcat PRIVATE ${EXP_LINK})
+  install(TARGETS expcat RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+  install(FILES man/expcat.1 DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
+  if(EXP_BUILD_EXPREAD)
+    if(NOT APPLE)
+      set(CURSES_NEED_WIDE TRUE)   # ncursesw; the curses of macOS handles UTF-8 as it is
+    endif()
+    find_package(Curses REQUIRED)
+    add_executable(expread tools/expread.c)
+    target_include_directories(expread PRIVATE ${CURSES_INCLUDE_DIRS})
+    target_compile_options(expread PRIVATE ${CURSES_CFLAGS})
+    target_link_libraries(expread PRIVATE ${EXP_LINK} ${CURSES_LIBRARIES})
+    install(TARGETS expread RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(FILES man/expread.1 DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
+  endif()
+endif()
+
+# ------------------------------------------------------------------ tests
+if(EXP_BUILD_TESTS)
+  enable_testing()
+  add_executable(test_decode tests/test_decode.c tests/stub_net.c ${EXP_CORE})
+  target_include_directories(test_decode PRIVATE include src)
+  target_compile_definitions(test_decode PRIVATE ${EXP_NET_DEFS})
+  add_test(NAME decode COMMAND test_decode WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+  if(UNIX)
+    add_executable(test_http tests/test_http.c)
+    target_link_libraries(test_http PRIVATE ${EXP_LINK})
+    if(TARGET expcat)
+      add_test(NAME http COMMAND test_http $<TARGET_FILE:expcat> WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    else()
+      add_test(NAME http COMMAND test_http WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    endif()
+  endif()
+endif()
+
+# ------------------------------------------------------------------ install: library, headers, man pages, pkg-config, CMake package
+install(TARGETS ${EXP_TARGETS} EXPORT ExponentialCMSTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES ${EXP_PUBLIC_HEADERS} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/exponential)
+file(GLOB EXP_MAN3 ${CMAKE_CURRENT_SOURCE_DIR}/man/*.3)
+install(FILES ${EXP_MAN3} DESTINATION ${CMAKE_INSTALL_MANDIR}/man3)
+
+if(IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
+  set(EXP_PC_LIBDIR "${CMAKE_INSTALL_LIBDIR}")
+else()
+  set(EXP_PC_LIBDIR "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
+endif()
+if(IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}")
+  set(EXP_PC_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}")
+else()
+  set(EXP_PC_INCLUDEDIR "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
+endif()
+file(READ ${CMAKE_CURRENT_SOURCE_DIR}/libexponentialcms.pc.in EXP_PC)
+string(REPLACE "@PREFIX@" "${CMAKE_INSTALL_PREFIX}" EXP_PC "${EXP_PC}")
+string(REPLACE "@LIBDIR@" "${EXP_PC_LIBDIR}" EXP_PC "${EXP_PC}")
+string(REPLACE "@INCLUDEDIR@" "${EXP_PC_INCLUDEDIR}" EXP_PC "${EXP_PC}")
+string(REPLACE "@VERSION@" "${EXP_VERSION}" EXP_PC "${EXP_PC}")
+string(REPLACE "@TRANSPORT@" "${EXP_TRANSPORT}" EXP_PC "${EXP_PC}")
+string(REPLACE "@PC_REQUIRES@" "${EXP_PC_REQUIRES}" EXP_PC "${EXP_PC}")
+string(REPLACE "@PC_LIBS@" "${EXP_PC_LIBS}" EXP_PC "${EXP_PC}")
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/libexponentialcms.pc "${EXP_PC}")
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/libexponentialcms.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
+
+set(EXP_CMAKEDIR ${CMAKE_INSTALL_LIBDIR}/cmake/ExponentialCMS)
+install(EXPORT ExponentialCMSTargets NAMESPACE ExponentialCMS:: DESTINATION ${EXP_CMAKEDIR})
+configure_package_config_file(cmake/ExponentialCMSConfig.cmake.in ${CMAKE_CURRENT_BINARY_DIR}/ExponentialCMSConfig.cmake
+                              INSTALL_DESTINATION ${EXP_CMAKEDIR})
+write_basic_package_version_file(${CMAKE_CURRENT_BINARY_DIR}/ExponentialCMSConfigVersion.cmake
+                                 VERSION ${EXP_VERSION} COMPATIBILITY SameMinorVersion)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/ExponentialCMSConfig.cmake
+              ${CMAKE_CURRENT_BINARY_DIR}/ExponentialCMSConfigVersion.cmake DESTINATION ${EXP_CMAKEDIR})

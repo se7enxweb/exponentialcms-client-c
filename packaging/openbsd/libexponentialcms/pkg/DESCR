@@ -1,0 +1,6 @@
+libexponentialcms reads an Exponential CMS installation over its content REST
+API (/api/content/v1): content objects, locations and their children, search
+and URL paths. Its value types and operations are generated from the kernel's
+headless contract (OpenAPI 3.1); HTTPS goes through libcurl.
+
+Also installs expcat, a command line reader, and expread, a curses reader.

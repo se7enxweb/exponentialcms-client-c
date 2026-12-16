@@ -1,0 +1,242 @@
+name: CI
+
+# Builds and tests only on GitHub-hosted runners: nothing runs on a server of ours. The contract is valid OpenAPI 3.1
+# and the committed C layer is what it generates; the library, expcat and expread build and the tests pass with the
+# plain Makefile and with CMake, on Linux (gcc and clang, glibc and musl), macOS, and FreeBSD, OpenBSD, NetBSD,
+# DragonFly BSD, OmniOS and Solaris in virtual machines; an installed copy works through pkg-config and the CMake
+# package; the BSD packing lists match what is installed; the source archive is reproducible and its checksums are
+# the ones in the packaging recipes. The release workflow calls this one.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openapi-spec-validator==0.7.2
+      - run: python3 scripts/validate.py
+      - run: scripts/generate.sh
+      - name: The generated C layer is current
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then git status --short | head -40; echo "::error::run scripts/generate.sh and commit the result"; exit 1; fi
+
+  dist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The source archive, and the checksums of the packaging recipes
+        run: |
+          scripts/dist.sh
+          python3 scripts/packaging-checksums.py --check dist/exponentialcms-client-c-$(cat VERSION).tar.gz
+          scripts/dist.sh && python3 scripts/packaging-checksums.py --check dist/exponentialcms-client-c-$(cat VERSION).tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  linux:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cc: gcc, build: make, transport: curl }
+          - { cc: clang, build: make, transport: curl }
+          - { cc: gcc, build: make, transport: mbedtls }
+          - { cc: gcc, build: make, transport: plain }
+          - { cc: gcc, build: cmake, transport: curl }
+          - { cc: clang, build: cmake, transport: mbedtls }
+    name: linux ${{ matrix.cc }} ${{ matrix.build }} ${{ matrix.transport }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libcurl4-openssl-dev libmbedtls-dev libncurses-dev pkgconf clang cmake
+      - name: Build and test (make)
+        if: matrix.build == 'make'
+        run: |
+          make CC=${{ matrix.cc }} TRANSPORT=${{ matrix.transport }} WARNFLAGS="-Wall -Wextra -Wno-unused-parameter -Werror"
+          make CC=${{ matrix.cc }} TRANSPORT=${{ matrix.transport }} check
+          make CC=${{ matrix.cc }} c89
+          make TRANSPORT=${{ matrix.transport }} install DESTDIR=$PWD/stage PREFIX=/usr
+          ls -lR stage
+      - name: An installed copy through pkg-config
+        if: matrix.build == 'make'
+        run: |
+          export PKG_CONFIG_PATH=$PWD/stage/usr/lib/pkgconfig PKG_CONFIG_SYSROOT_DIR=$PWD/stage
+          pkg-config --modversion libexponentialcms
+          ${{ matrix.cc }} tests/consumer/main.c -o consumer $(pkg-config --cflags --libs libexponentialcms)
+          LD_LIBRARY_PATH=$PWD/stage/usr/lib ./consumer
+          ${{ matrix.cc }} tests/consumer/main.c -o consumer-static $(pkg-config --cflags libexponentialcms) \
+            stage/usr/lib/libexponentialcms.a $(pkg-config --static --libs-only-l libexponentialcms | sed 's/-lexponentialcms//')
+          ./consumer-static
+      - name: Build and test (CMake)
+        if: matrix.build == 'cmake'
+        env:
+          CC: ${{ matrix.cc }}
+        run: |
+          cmake -B build -DEXP_TRANSPORT=${{ matrix.transport }} -DCMAKE_C_FLAGS="-Werror"
+          cmake --build build -j4
+          ctest --test-dir build --output-on-failure
+          cmake --install build --prefix $PWD/stage
+          cmake -S tests/consumer -B build/consumer -DCMAKE_PREFIX_PATH=$PWD/stage
+          cmake --build build/consumer
+          build/consumer/consumer
+          build/consumer/consumer_static
+
+  musl:
+    runs-on: ubuntu-latest
+    container: alpine:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        transport: [curl, mbedtls]
+    name: linux musl (Alpine) ${{ matrix.transport }}
+    steps:
+      - run: apk add --no-cache build-base curl-dev mbedtls-dev ncurses-dev pkgconf cmake git
+      - uses: actions/checkout@v4
+      - name: Build and test
+        run: |
+          make TRANSPORT=${{ matrix.transport }} WARNFLAGS="-Wall -Wextra -Wno-unused-parameter -Werror"
+          make TRANSPORT=${{ matrix.transport }} check
+          make c89
+          ./expcat -V
+
+  macos:
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { build: cmake, transport: curl }
+          - { build: make, transport: curl }
+          - { build: make, transport: mbedtls }
+    name: macos ${{ matrix.build }} ${{ matrix.transport }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install mbedtls@3 pkgconf
+      - name: Build and test (make)
+        if: matrix.build == 'make'
+        run: |
+          m=$(brew --prefix mbedtls@3)
+          set -- TRANSPORT=${{ matrix.transport }} NET_CFLAGS_curl= NET_LIBS_curl=-lcurl \
+                 MBEDTLS_CFLAGS=-I$m/include "MBEDTLS_LIBS=-L$m/lib -lmbedtls -lmbedx509 -lmbedcrypto"
+          make "$@"
+          make "$@" check
+          make c89
+          make "$@" install DESTDIR=$PWD/stage PREFIX=/usr/local
+          ls -lR stage
+      - name: Build and test (CMake)
+        if: matrix.build == 'cmake'
+        run: |
+          cmake -B build -DEXP_TRANSPORT=${{ matrix.transport }}
+          cmake --build build -j4
+          ctest --test-dir build --output-on-failure
+          cmake --install build --prefix $PWD/stage
+          cmake -S tests/consumer -B build/consumer -DCMAKE_PREFIX_PATH=$PWD/stage
+          cmake --build build/consumer
+          build/consumer/consumer
+
+  freebsd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          prepare: pkg install -y curl pkgconf
+          run: |
+            set -e
+            uname -a
+            make
+            make check
+            make c89
+            make install DESTDIR=/tmp/stage PREFIX=/usr/local MANDIR=/usr/local/share/man PKGCONFIGDIR=/usr/local/libdata/pkgconfig
+            sh packaging/check-plist.sh freebsd /tmp/stage/usr/local packaging/freebsd/libexponentialcms/pkg-plist
+            make clean
+            make TRANSPORT=plain
+            make TRANSPORT=plain check
+
+  openbsd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/openbsd-vm@v1
+        with:
+          prepare: pkg_add curl
+          run: |
+            set -e
+            uname -a
+            make LIBexponentialcms_VERSION=0.0
+            make LIBexponentialcms_VERSION=0.0 check
+            make c89
+            make install LIBexponentialcms_VERSION=0.0 DESTDIR=/tmp/stage PREFIX=/usr/local MANDIR=/usr/local/man
+            sh packaging/check-plist.sh openbsd /tmp/stage/usr/local packaging/openbsd/libexponentialcms/pkg/PLIST
+
+  netbsd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/netbsd-vm@v1
+        with:
+          prepare: /usr/sbin/pkg_add curl pkgconf
+          run: |
+            set -e
+            uname -a
+            make PKG_CONFIG=pkgconf LDFLAGS=-Wl,-R/usr/pkg/lib
+            make PKG_CONFIG=pkgconf LDFLAGS=-Wl,-R/usr/pkg/lib check
+            make c89
+            make install PKG_CONFIG=pkgconf LDFLAGS=-Wl,-R/usr/pkg/lib DESTDIR=/tmp/stage PREFIX=/usr/pkg MANDIR=/usr/pkg/man
+            sh packaging/check-plist.sh pkgsrc /tmp/stage/usr/pkg packaging/pkgsrc/libexponentialcms/PLIST
+
+  dragonflybsd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/dragonflybsd-vm@v1
+        with:
+          prepare: pkg install -y curl pkgconf
+          run: |
+            set -e
+            uname -a
+            make
+            make check
+            make c89
+
+  omnios:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/omnios-vm@v1
+        with:
+          prepare: pkg install developer/gcc14 developer/build/gnu-make developer/pkg-config web/curl || true
+          run: |
+            set -e
+            uname -a
+            gmake CC=gcc
+            gmake CC=gcc check
+            gmake CC=gcc c89
+
+  solaris:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/solaris-vm@v1
+        with:
+          prepare: pkg install developer/gcc developer/build/gnu-make developer/build/pkg-config web/curl || true
+          run: |
+            set -e
+            uname -a
+            gmake CC=gcc
+            gmake CC=gcc check
+            gmake CC=gcc c89

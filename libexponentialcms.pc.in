@@ -1,0 +1,13 @@
+prefix=@PREFIX@
+exec_prefix=${prefix}
+libdir=@LIBDIR@
+includedir=@INCLUDEDIR@
+
+Name: libexponentialcms
+Description: C client of the Exponential CMS content REST API (transport @TRANSPORT@)
+URL: https://github.com/se7enxweb/exponentialcms-client-c
+Version: @VERSION@
+Requires.private: @PC_REQUIRES@
+Libs: -L${libdir} -lexponentialcms
+Libs.private: @PC_LIBS@
+Cflags: -I${includedir}

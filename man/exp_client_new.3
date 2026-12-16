@@ -1,0 +1,60 @@
+.\" SPDX-FileCopyrightText: 2026 7x (se7enx.com), Exponential Foundation and 7x
+.\" SPDX-License-Identifier: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
+.TH EXP_CLIENT_NEW 3 "2026-12-16" "libexponentialcms 0.0.1" "Library Functions Manual"
+.SH NAME
+exp_client_new, exp_client_free, exp_client_set_api_key, exp_client_set_siteaccess, exp_client_set_timeout,
+exp_client_set_verify, exp_client_error, exp_client_status, exp_client_served_schema, exp_client_get, exp_free \-
+a client of an Exponential installation
+.SH SYNOPSIS
+.nf
+.B #include <exponential/exp_client.h>
+.PP
+.BI "ExpClient *exp_client_new(const char *" base_url );
+.BI "void exp_client_free(ExpClient *" client );
+.BI "void exp_client_set_api_key(ExpClient *" client ", const char *" api_key );
+.BI "void exp_client_set_siteaccess(ExpClient *" client ", const char *" siteaccess );
+.BI "void exp_client_set_timeout(ExpClient *" client ", int " seconds );
+.BI "void exp_client_set_verify(ExpClient *" client ", int " verify );
+.BI "const char *exp_client_error(const ExpClient *" client );
+.BI "int exp_client_status(const ExpClient *" client );
+.BI "const char *exp_client_served_schema(const ExpClient *" client );
+.BI "ExpDocument *exp_client_get(ExpClient *" client ", const char *" path_and_query );
+.BI "void exp_free(void *" answer );
+.fi
+.SH DESCRIPTION
+.BR exp_client_new ()
+makes a client for \fIbase_url\fR: the site (\fIhttps://www.example.com\fR, \fIhttp://host:8080\fR) or the full
+address of the API root (\fI.../api/content/v1\fR). It returns NULL when out of memory or when the address is not
+an http:// or https:// URL.
+.BR exp_client_free ()
+releases it.
+.PP
+.BR exp_client_set_api_key ()
+sets an API key (\fIexpk_...\fR) or OAuth2 access token, sent as \fIAuthorization: Bearer\fR; NULL makes the
+client anonymous.
+.BR exp_client_set_siteaccess ()
+sets the siteaccess, sent as \fIX-Siteaccess\fR; NULL leaves the choice to the host.
+.BR exp_client_set_timeout ()
+sets how long to wait for the server (default 30 seconds).
+.BR exp_client_set_verify ()
+with 0 turns certificate verification off, for a test installation with a self-signed certificate only.
+.PP
+After a request,
+.BR exp_client_error ()
+says why it failed (the network, TLS, the HTTP status with the title and detail of the server's RFC 9457 problem, or
+the JSON),
+.BR exp_client_status ()
+is the HTTP status of the last answer (0 when there was none), and
+.BR exp_client_served_schema ()
+is the server's \fIX-Exponential-Schema\fR header. When it differs from \fBEXP_SCHEMA_HASH\fR, the site serves a
+newer contract and the client can be regenerated.
+.PP
+.BR exp_client_get ()
+requests any path of the API (relative to its root, with its query, already escaped) and returns the parsed JSON
+in \fIanswer\->raw\fR.
+.BR exp_free ()
+releases any answer of the library; NULL is allowed.
+.SH SEE ALSO
+.BR libexponentialcms (3),
+.BR exp_get_content (3),
+.BR exp_net_open (3)

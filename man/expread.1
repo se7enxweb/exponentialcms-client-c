@@ -1,0 +1,52 @@
+.\" SPDX-FileCopyrightText: 2026 7x (se7enx.com), Exponential Foundation and 7x
+.\" SPDX-License-Identifier: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
+.TH EXPREAD 1 "2026-12-16" "libexponentialcms 0.0.1" "User Commands"
+.SH NAME
+expread \- browse an Exponential installation in a terminal
+.SH SYNOPSIS
+.B expread
+[\fB\-k\fR] \fIurl\fR [\fIlocation\fR]
+.SH DESCRIPTION
+.B expread
+is a curses reader for the content REST API of an Exponential installation. It lists the children of a location
+(default 2, the content root); an item opens to its class, address and text fields, wrapped to the terminal, and
+from there to its own children.
+.SH KEYS
+In the list:
+.TP
+.BR Up / Down ", " k / j ", " PgUp / PgDn ", " Home / End
+Move.
+.TP
+.BR Enter " or " Right
+Read the item.
+.TP
+.BR Left " or " Backspace
+Up to the parent list.
+.TP
+.B q
+Quit.
+.PP
+In the text of an item:
+.TP
+.BR Up / Down ", " PgUp / PgDn ", " Space
+Scroll.
+.TP
+.BR Right ", " Enter " or " c
+Open the item's children.
+.TP
+.BR Left ", " Backspace " or " q
+Back to the list.
+.TP
+.B Q
+Quit.
+.SH OPTIONS
+.TP
+.B \-k
+Do not verify the server's certificate (a test installation only).
+.SH ENVIRONMENT
+\fBEXP_API_KEY\fR, \fBEXP_SITEACCESS\fR and \fBEXP_CA_FILE\fR as for
+.BR expcat (1).
+Text is UTF-8; the terminal's locale (\fBLANG\fR, \fBLC_ALL\fR) should say so.
+.SH SEE ALSO
+.BR expcat (1),
+.BR libexponentialcms (3)

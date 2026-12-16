@@ -1,0 +1,42 @@
+Source: libexponentialcms
+Section: libs
+Priority: optional
+Maintainer: 7x <info@se7enx.com>
+Build-Depends: debhelper-compat (= 13), cmake, pkgconf, libcurl4-openssl-dev | libcurl-dev, libncurses-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/se7enxweb/exponentialcms-client-c
+Vcs-Browser: https://github.com/se7enxweb/exponentialcms-client-c
+Vcs-Git: https://github.com/se7enxweb/exponentialcms-client-c.git
+Rules-Requires-Root: no
+
+Package: libexponentialcms0
+Architecture: any
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: C client of the Exponential CMS content REST API
+ libexponentialcms reads an Exponential CMS installation over its content REST
+ API (/api/content/v1). Its value types and operations are generated from the
+ kernel's headless contract (OpenAPI 3.1); HTTPS goes through libcurl.
+ .
+ This package contains the shared library.
+
+Package: libexponentialcms-dev
+Section: libdevel
+Architecture: any
+Multi-Arch: same
+Depends: libexponentialcms0 (= ${binary:Version}), libcurl4-openssl-dev | libcurl-dev, ${misc:Depends}
+Description: C client of the Exponential CMS content REST API (development files)
+ libexponentialcms reads an Exponential CMS installation over its content REST
+ API (/api/content/v1).
+ .
+ This package contains the headers, the static library, the pkg-config file,
+ the CMake package and the manual pages of section 3.
+
+Package: exponentialcms-utils
+Section: web
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: command line tools for the Exponential CMS content REST API
+ expcat prints the content of an Exponential CMS installation (version,
+ content, locations, children, search, URL paths); expread is a curses reader
+ that browses its content tree.

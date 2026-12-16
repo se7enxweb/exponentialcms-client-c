@@ -1,0 +1,16 @@
+@bin bin/expcat
+@bin bin/expread
+include/exponential/
+include/exponential/exp_api.h
+include/exponential/exp_client.h
+include/exponential/exp_json.h
+@static-lib lib/libexponentialcms.a
+@lib lib/libexponentialcms.so.${LIBexponentialcms_VERSION}
+lib/pkgconfig/libexponentialcms.pc
+@man man/man1/expcat.1
+@man man/man1/expread.1
+@man man/man3/exp_client_new.3
+@man man/man3/exp_get_content.3
+@man man/man3/exp_json_parse.3
+@man man/man3/exp_net_open.3
+@man man/man3/libexponentialcms.3

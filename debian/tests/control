@@ -1,0 +1,2 @@
+Test-Command: expcat -V && printf '#include <exponential/exp_client.h>\nint main(void){return exp_client_new("https://www.example.com")==0;}\n' > "$AUTOPKGTEST_TMP/t.c" && cc "$AUTOPKGTEST_TMP/t.c" -o "$AUTOPKGTEST_TMP/t" $(pkg-config --cflags --libs libexponentialcms) && "$AUTOPKGTEST_TMP/t"
+Depends: libexponentialcms-dev, exponentialcms-utils, build-essential, pkgconf

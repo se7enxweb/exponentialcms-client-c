@@ -1,0 +1,27 @@
+# A west manifest for a workspace with Zephyr and libexponentialcms:
+#
+#   west init -m https://github.com/se7enxweb/exponentialcms-client-c --mf embedded/zephyr/west.yml ws
+#   cd ws && west update
+#   west build -b frdm_k64f exponentialcms-client-c/embedded/zephyr/samples/expcat
+#
+# Only the Zephyr modules the sample needs are fetched (name-allowlist); add your board's HAL.
+#
+# SPDX-FileCopyrightText: 2026 7x (se7enx.com), Exponential Foundation and 7x
+# SPDX-License-Identifier: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
+manifest:
+  self:
+    path: exponentialcms-client-c
+  remotes:
+    - name: zephyrproject-rtos
+      url-base: https://github.com/zephyrproject-rtos
+  projects:
+    - name: zephyr
+      remote: zephyrproject-rtos
+      revision: v4.5.0
+      import:
+        name-allowlist:
+          - cmsis
+          - cmsis_6
+          - hal_nxp
+          - mbedtls
+          - picolibc

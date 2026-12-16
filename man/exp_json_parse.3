@@ -1,0 +1,55 @@
+.\" SPDX-FileCopyrightText: 2026 7x (se7enx.com), Exponential Foundation and 7x
+.\" SPDX-License-Identifier: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
+.TH EXP_JSON_PARSE 3 "2026-12-16" "libexponentialcms 0.0.1" "Library Functions Manual"
+.SH NAME
+exp_json_parse, exp_json_get, exp_json_at, exp_json_string, exp_json_long, exp_json_double, exp_json_bool,
+exp_arena_new, exp_arena_alloc, exp_arena_strndup, exp_arena_free, exp_utf8_to_latin1 \- the JSON of
+libexponentialcms
+.SH SYNOPSIS
+.nf
+.B #include <exponential/exp_json.h>
+.PP
+.BI "ExpJson *exp_json_parse(ExpArena *" arena ", const char *" text ", unsigned long " len ,
+.BI "                        char *" error ", int " error_size );
+.BI "const ExpJson *exp_json_get(const ExpJson *" object ", const char *" key );
+.BI "const ExpJson *exp_json_at(const ExpJson *" array ", long " index );
+.BI "const char *exp_json_string(const ExpJson *" node ", const char *" fallback );
+.BI "long exp_json_long(const ExpJson *" node ", long " fallback );
+.BI "double exp_json_double(const ExpJson *" node ", double " fallback );
+.BI "int exp_json_bool(const ExpJson *" node ", int " fallback );
+.PP
+.B "ExpArena *exp_arena_new(void);"
+.BI "void *exp_arena_alloc(ExpArena *" arena ", unsigned long " size );
+.BI "char *exp_arena_strndup(ExpArena *" arena ", const char *" text ", unsigned long " len );
+.BI "void exp_arena_free(ExpArena *" arena );
+.BI "char *exp_utf8_to_latin1(char *" text );
+.fi
+.SH DESCRIPTION
+The JSON parser of the library, for the fields of a content object (whose shape depends on its class) and for the
+answers of
+.BR exp_client_get (3).
+An \fBExpJson\fR node has a \fItype\fR (\fBEXP_JSON_NULL\fR, \fBEXP_JSON_FALSE\fR, \fBEXP_JSON_TRUE\fR,
+\fBEXP_JSON_NUMBER\fR, \fBEXP_JSON_STRING\fR, \fBEXP_JSON_ARRAY\fR, \fBEXP_JSON_OBJECT\fR), its \fIkey\fR inside
+an object, its \fIstring\fR (UTF-8) or \fInumber\fR, and for arrays and objects \fIcount\fR, the first \fIchild\fR
+and each child's \fInext\fR.
+.PP
+.BR exp_json_get ()
+finds a member of an object,
+.BR exp_json_at ()
+an element of an array; both return NULL when there is none. The typed readers return \fIfallback\fR when the node
+is NULL or of another type.
+.PP
+.BR exp_json_parse ()
+parses \fIlen\fR bytes into nodes allocated in \fIarena\fR; on a syntax error it returns NULL with a message in
+\fIerror\fR. Everything allocated in an arena is released at once by
+.BR exp_arena_free ().
+Nesting is limited to \fBEXP_JSON_MAX_DEPTH\fR levels.
+.BR exp_utf8_to_latin1 ()
+converts in place; characters outside ISO-8859-1 become '?'.
+.SH EXAMPLE
+.nf
+const ExpJson *body = exp_json_get(content\->fields, "body");
+printf("%s\en", exp_json_string(exp_json_get(body, "text"), ""));
+.fi
+.SH SEE ALSO
+.BR libexponentialcms (3)

@@ -1,0 +1,17 @@
+# ExponentialCMS - the CMake package of libexponentialcms:
+#
+#   find_package(ExponentialCMS 0.0.1 REQUIRED)
+#   target_link_libraries(app PRIVATE ExponentialCMS::exponentialcms)          the shared library
+#   target_link_libraries(app PRIVATE ExponentialCMS::exponentialcms_static)   the static library
+#
+# ExponentialCMS_TRANSPORT says how the library was built (curl, mbedtls or plain).
+#
+# SPDX-FileCopyrightText: 2026 7x (se7enx.com), Exponential Foundation and 7x
+# SPDX-License-Identifier: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+set(ExponentialCMS_TRANSPORT "@EXP_TRANSPORT@")
+@EXP_DEPENDENCY@
+include("${CMAKE_CURRENT_LIST_DIR}/ExponentialCMSTargets.cmake")
+check_required_components(ExponentialCMS)

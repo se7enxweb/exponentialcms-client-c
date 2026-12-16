@@ -1,0 +1,6 @@
+# The Zephyr module of libexponentialcms (embedded/zephyr): add this repository to a west manifest, or pass it as
+# -DEXTRA_ZEPHYR_MODULES=<path>, and set CONFIG_EXPONENTIALCMS=y.
+name: exponentialcms
+build:
+  cmake: embedded/zephyr
+  kconfig: embedded/zephyr/Kconfig

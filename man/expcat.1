@@ -1,0 +1,80 @@
+.\" SPDX-FileCopyrightText: 2026 7x (se7enx.com), Exponential Foundation and 7x
+.\" SPDX-License-Identifier: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
+.TH EXPCAT 1 "2026-12-16" "libexponentialcms 0.0.1" "User Commands"
+.SH NAME
+expcat \- read an Exponential installation from the command line
+.SH SYNOPSIS
+.B expcat
+[\fB\-k\fR] [\fB\-t\fR \fIseconds\fR] \fIurl\fR \fBversion\fR
+.br
+.B expcat
+[\fB\-k\fR] [\fB\-t\fR \fIseconds\fR] \fIurl\fR \fBcontent\fR|\fBlocation\fR \fIid\fR
+.br
+.B expcat
+[\fB\-k\fR] [\fB\-t\fR \fIseconds\fR] \fIurl\fR \fBchildren\fR \fIlocation\fR [\fIlimit\fR]
+.br
+.B expcat
+[\fB\-k\fR] [\fB\-t\fR \fIseconds\fR] \fIurl\fR \fBsearch\fR \fItext\fR [\fIlimit\fR]
+.br
+.B expcat
+[\fB\-k\fR] [\fB\-t\fR \fIseconds\fR] \fIurl\fR \fBresolve\fR \fIpath\fR
+.br
+.B expcat \-V
+.SH DESCRIPTION
+.B expcat
+reads the content REST API (\fI/api/content/v1\fR) of an Exponential installation and prints the answer as text.
+\fIurl\fR is the site, such as \fIhttps://www.example.com\fR, or the full address of the API root.
+.TP
+.B version
+The kernel version, the API version, the siteaccess, the number of content classes and the contract (schema hash)
+the site serves, next to the one this program was made from.
+.TP
+.BI content " id"
+A content object by its id: its name, class, location, address and its text fields.
+.TP
+.BI location " id"
+The content object at a location (node).
+.TP
+.BI children " location " [ limit ]
+The children of a location (default 25): location id, class and name of each.
+.TP
+.BI search " text " [ limit ]
+A full text search.
+.TP
+.BI resolve " path"
+The content object at a URL path of the site, such as \fI/About\fR.
+.SH OPTIONS
+.TP
+.B \-k
+Do not verify the server's certificate. Only for a test installation with a self-signed certificate.
+.TP
+.BI \-t " seconds"
+How long to wait for the server (default 30).
+.TP
+.B \-V
+Print the version, the transport the library was built with and the contract, and exit.
+.SH ENVIRONMENT
+.TP
+.B EXP_API_KEY
+An API key (\fIexpk_...\fR) or OAuth2 access token, sent as \fIAuthorization: Bearer\fR. Without one the requests
+run as the anonymous user.
+.TP
+.B EXP_SITEACCESS
+The siteaccess, sent as \fIX-Siteaccess\fR.
+.TP
+.B EXP_CA_FILE
+A file of root certificates (PEM) instead of the system's.
+.PP
+With the libcurl transport, \fBhttp_proxy\fR, \fBhttps_proxy\fR and \fBno_proxy\fR work as in every curl program.
+.SH EXIT STATUS
+0 on success, 1 when the request failed (the reason is written to standard error), 2 for a usage error.
+.SH EXAMPLES
+.nf
+expcat https://www.example.com version
+expcat https://www.example.com children 2 10
+EXP_API_KEY=expk_... expcat https://www.example.com content 57
+expcat https://www.example.com search "annual report"
+.fi
+.SH SEE ALSO
+.BR expread (1),
+.BR libexponentialcms (3)

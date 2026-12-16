@@ -1,0 +1,45 @@
+.\" SPDX-FileCopyrightText: 2026 7x (se7enx.com), Exponential Foundation and 7x
+.\" SPDX-License-Identifier: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
+.TH EXP_NET_OPEN 3 "2026-12-16" "libexponentialcms 0.0.1" "Library Functions Manual"
+.SH NAME
+exp_net_open, exp_net_close, exp_net_error, exp_net_transport, exp_net_set_ca_file, exp_net_set_ca_pem \-
+the network of libexponentialcms
+.SH SYNOPSIS
+.nf
+.B #include <exponential/exp_client.h>
+.PP
+.B "int exp_net_open(void);"
+.B "void exp_net_close(void);"
+.B "const char *exp_net_error(void);"
+.B "const char *exp_net_transport(void);"
+.BI "int exp_net_set_ca_file(const char *" path );
+.BI "int exp_net_set_ca_pem(const char *" pem );
+.fi
+.SH DESCRIPTION
+.BR exp_net_open ()
+prepares the network once per program: with libcurl it calls \fBcurl_global_init\fR(3). It is not thread-safe; call
+it before starting threads. The first request calls it when the program did not. It returns 0 when something is
+missing, with the reason in
+.BR exp_net_error ().
+.BR exp_net_close ()
+releases what it set up.
+.PP
+.BR exp_net_transport ()
+names the transport the library was built with: \fIcurl\fR, \fImbedtls\fR, \fIplain\fR, \fIesp-idf\fR or
+\fIzephyr\fR.
+.PP
+.BR exp_net_set_ca_file ()
+names a file of root certificates (PEM) for https://; NULL restores the default. The default is the system's store
+for libcurl; for the Mbed TLS transport it is the file the environment variable \fBEXP_CA_FILE\fR names, else the
+first bundle found where Linux distributions, the BSDs, macOS and illumos keep it.
+.BR exp_net_set_ca_pem ()
+gives the root certificates as PEM text in memory, kept by pointer, for systems without files (libcurl 7.77 and
+later, Mbed TLS, ESP-IDF). Each returns 0 when the transport cannot take certificates that way. Call them before
+the first request.
+.SH ENVIRONMENT
+.TP
+.B EXP_CA_FILE
+A file of root certificates, when the program sets none.
+.SH SEE ALSO
+.BR libexponentialcms (3),
+.BR exp_client_new (3)
