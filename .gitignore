@@ -1,4 +1,4 @@
-build/
+/build/
 *.o
 *.a
 *.so
@@ -6,8 +6,11 @@ build/
 *.dylib
 .shlib-stamp
 libexponentialcms.pc
-expcat
-expread
+/expcat
+/expread
 tests/test_decode
 tests/test_http
-dist/
+/dist/
+embedded/freertos-lwip/deps/
+embedded/freertos-lwip/build/
+/stage/

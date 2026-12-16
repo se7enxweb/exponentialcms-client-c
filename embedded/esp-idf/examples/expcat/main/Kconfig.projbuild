@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 7x (se7enx.com), Exponential Foundation and 7x
+# SPDX-License-Identifier: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
+menu "Example: Wi-Fi and site"
+
+config EXPCAT_WIFI_SSID
+    string "Wi-Fi network (SSID)"
+    default "my-network"
+
+config EXPCAT_WIFI_PASSWORD
+    string "Wi-Fi password"
+    default ""
+
+config EXPCAT_SITE
+    string "The Exponential site"
+    default "https://www.example.com"
+
+endmenu

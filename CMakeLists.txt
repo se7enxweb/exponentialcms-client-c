@@ -3,7 +3,7 @@
 # ExponentialCMS::exponentialcms_static).
 #
 #   cmake -B build && cmake --build build && ctest --test-dir build
-#   cmake -B build -DEXP_TRANSPORT=mbedtls       sockets with Mbed TLS 2.28 or 3.6
+#   cmake -B build -DEXP_TRANSPORT=mbedtls       sockets with Mbed TLS 2.28, 3.6 or 4.x
 #   cmake -B build -DEXP_TRANSPORT=plain         sockets without TLS (http:// only)
 #   cmake --install build --prefix /usr/local
 #
@@ -54,7 +54,7 @@ elseif(EXP_TRANSPORT STREQUAL "mbedtls" OR EXP_TRANSPORT STREQUAL "plain")
     find_path(MBEDTLS_INCLUDE_DIR mbedtls/ssl.h REQUIRED)
     find_library(MBEDTLS_LIBRARY mbedtls REQUIRED)
     find_library(MBEDX509_LIBRARY mbedx509 REQUIRED)
-    find_library(MBEDCRYPTO_LIBRARY mbedcrypto REQUIRED)
+    find_library(MBEDCRYPTO_LIBRARY NAMES mbedcrypto tfpsacrypto REQUIRED)
     set(EXP_NET_LIBS ${MBEDTLS_LIBRARY} ${MBEDX509_LIBRARY} ${MBEDCRYPTO_LIBRARY})
     set(EXP_PC_LIBS "-lmbedtls -lmbedx509 -lmbedcrypto")
   endif()

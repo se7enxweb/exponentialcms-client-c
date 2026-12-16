@@ -68,17 +68,19 @@ jobs:
           make CC=${{ matrix.cc }} TRANSPORT=${{ matrix.transport }} WARNFLAGS="-Wall -Wextra -Wno-unused-parameter -Werror"
           make CC=${{ matrix.cc }} TRANSPORT=${{ matrix.transport }} check
           make CC=${{ matrix.cc }} c89
-          make TRANSPORT=${{ matrix.transport }} install DESTDIR=$PWD/stage PREFIX=/usr
+          make TRANSPORT=${{ matrix.transport }} install DESTDIR=$PWD/stage PREFIX=/opt/expcms
           ls -lR stage
       - name: An installed copy through pkg-config
         if: matrix.build == 'make'
         run: |
-          export PKG_CONFIG_PATH=$PWD/stage/usr/lib/pkgconfig PKG_CONFIG_SYSROOT_DIR=$PWD/stage
+          export PKG_CONFIG_PATH=$PWD/stage/opt/expcms/lib/pkgconfig PKG_CONFIG_SYSROOT_DIR=$PWD/stage
           pkg-config --modversion libexponentialcms
+          pkg-config --cflags --libs libexponentialcms
           ${{ matrix.cc }} tests/consumer/main.c -o consumer $(pkg-config --cflags --libs libexponentialcms)
-          LD_LIBRARY_PATH=$PWD/stage/usr/lib ./consumer
+          LD_LIBRARY_PATH=$PWD/stage/opt/expcms/lib ./consumer
+          case ${{ matrix.transport }} in curl) libs=-lcurl ;; mbedtls) libs="-lmbedtls -lmbedx509 -lmbedcrypto" ;; *) libs= ;; esac
           ${{ matrix.cc }} tests/consumer/main.c -o consumer-static $(pkg-config --cflags libexponentialcms) \
-            stage/usr/lib/libexponentialcms.a $(pkg-config --static --libs-only-l libexponentialcms | sed 's/-lexponentialcms//')
+            stage/opt/expcms/lib/libexponentialcms.a $libs
           ./consumer-static
       - name: Build and test (CMake)
         if: matrix.build == 'cmake'
@@ -100,10 +102,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        transport: [curl, mbedtls]
-    name: linux musl (Alpine) ${{ matrix.transport }}
+        include:
+          - { transport: curl, tls: mbedtls-dev }
+          - { transport: mbedtls, tls: mbedtls-dev }      # Mbed TLS 4.x
+          - { transport: mbedtls, tls: mbedtls3-dev }     # Mbed TLS 3.6
+    name: linux musl (Alpine) ${{ matrix.transport }} ${{ matrix.tls }}
     steps:
-      - run: apk add --no-cache build-base curl-dev mbedtls-dev ncurses-dev pkgconf cmake git
+      - run: apk add --no-cache build-base curl-dev ${{ matrix.tls }} ncurses-dev pkgconf cmake git
       - uses: actions/checkout@v4
       - name: Build and test
         run: |

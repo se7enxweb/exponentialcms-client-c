@@ -2,7 +2,7 @@
 # no autotools, no configure. CMake is the other way to build it (CMakeLists.txt).
 #
 #   make                                    libcurl transport, static and shared library, expcat, expread
-#   make TRANSPORT=mbedtls                  sockets with Mbed TLS 2.28 or 3.6 (MBEDTLS_CFLAGS, MBEDTLS_LIBS)
+#   make TRANSPORT=mbedtls                  sockets with Mbed TLS 2.28, 3.6 or 4.x (MBEDTLS_CFLAGS, MBEDTLS_LIBS)
 #   make TRANSPORT=plain                    sockets without TLS (http:// only)
 #   make check                              the decoder test and the mock server test
 #   make c89                                the portable core and expcat as strict C89
@@ -42,7 +42,7 @@ LIBRARIES = libexponentialcms.a .shlib-stamp
 LIBexponentialcms_VERSION =
 
 MBEDTLS_CFLAGS =
-MBEDTLS_LIBS = -lmbedtls -lmbedx509 -lmbedcrypto
+MBEDTLS_LIBS = `$(PKG_CONFIG) --libs mbedtls mbedx509 mbedcrypto 2>/dev/null || echo -lmbedtls -lmbedx509 -lmbedcrypto`
 CURSES_CFLAGS = `$(PKG_CONFIG) --cflags ncursesw 2>/dev/null`
 CURSES_LIBS = `$(PKG_CONFIG) --libs ncursesw 2>/dev/null || echo -lcurses`
 SYS_LIBS = `sh build-aux/shlib.sh syslibs`
@@ -104,7 +104,7 @@ tools/expread.o: tools/expread.c $(HEADERS)
 	$(CC) $(ALL_CFLAGS) $(CURSES_CFLAGS) -c tools/expread.c -o $@
 
 expread: tools/expread.o libexponentialcms.a
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ tools/expread.o libexponentialcms.a $(ALL_LIBS) $(CURSES_LIBS)
+	$(CC) $(CFLAGS) $(CURSES_CFLAGS) $(LDFLAGS) -o $@ tools/expread.o libexponentialcms.a $(ALL_LIBS) $(CURSES_LIBS)
 
 tests/test_decode: tests/test_decode.o tests/stub_net.o $(CORE_OBJS)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ tests/test_decode.o tests/stub_net.o $(CORE_OBJS)

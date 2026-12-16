@@ -7,7 +7,7 @@
   da5fb4df49c5) by `scripts/generate.py`, with the JSON parser and the HTTP/1.1 client of the shared C core, whose
   canonical copy is now this repository (CORE.md).
 - Added: The libcurl transport (TLS through the TLS library of the system's curl: OpenSSL, LibreSSL, mbedTLS and
-  others), and a socket transport with Mbed TLS 2.28 or 3.6 for systems without curl, or without TLS (http:// only).
+  others), and a socket transport with Mbed TLS 2.28, 3.6 or 4.x for systems without curl, or without TLS (http:// only).
 - Added: `exp_net_transport()`, `exp_net_set_ca_file()` and `exp_net_set_ca_pem()`: the transport's name, and root
   certificates from a file or from memory.
 - Added: A shared and a static library, a pkg-config file (`libexponentialcms`), a CMake package

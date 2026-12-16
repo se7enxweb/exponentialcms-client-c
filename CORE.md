@@ -22,7 +22,7 @@ A transport is the only part that is written per platform: it gives either a soc
 | Transport | Where |
 |---|---|
 | `src/exp_net_curl.c` | here: POSIX systems through libcurl (`EXP_NATIVE_HTTP`) |
-| `src/exp_net_socket.c` | here: BSD sockets on POSIX systems or lwIP, TLS through Mbed TLS 2.28/3.6 |
+| `src/exp_net_socket.c` | here: BSD sockets on POSIX systems or lwIP, TLS through Mbed TLS 2.28, 3.6 or 4.x |
 | `src/exp_net_esp_idf.c` | here: ESP-IDF, esp_http_client (`EXP_NATIVE_HTTP`) |
 | `src/exp_net_zephyr.c` | here: Zephyr's HTTP client and TLS sockets (`EXP_NATIVE_HTTP`) |
 | `exp_net_amiga.c`, `exp_net_posix.c` | Amiga client: bsdsocket.library and AmiSSL; plain POSIX sockets for its host test |

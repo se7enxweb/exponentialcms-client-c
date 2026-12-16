@@ -23,7 +23,7 @@ The library is built with one transport; `exp_net_transport()` names it.
 | Transport | Systems | TLS |
 |---|---|---|
 | `curl` (the default) | Linux, the BSDs, macOS, illumos, Solaris, anything with libcurl | whatever curl was built with: OpenSSL, LibreSSL, mbedTLS, wolfSSL, GnuTLS, Secure Transport; the system's root certificates and proxy settings |
-| `mbedtls` | POSIX systems without curl; FreeRTOS with lwIP | Mbed TLS 2.28 LTS or 3.6 LTS over BSD sockets (IPv4 and IPv6); root certificates from the system bundle, `EXP_CA_FILE`, `exp_net_set_ca_file()` or `exp_net_set_ca_pem()` |
+| `mbedtls` | POSIX systems without curl; FreeRTOS with lwIP | Mbed TLS 2.28, 3.6 LTS or 4.x over BSD sockets (IPv4 and IPv6); root certificates from the system bundle, `EXP_CA_FILE`, `exp_net_set_ca_file()` or `exp_net_set_ca_pem()` |
 | `plain` | the same | none: http:// only |
 | `esp-idf` | ESP32 family (ESP-IDF 5.x and 6.x) | esp_http_client and esp-tls, ESP-IDF's certificate bundle |
 | `zephyr` | Zephyr 4.x | Zephyr's HTTP client over TLS sockets (Mbed TLS), TLS credentials |
@@ -144,7 +144,7 @@ On GitHub-hosted runners only; nothing runs on a server of ours.
 - `tests/test_http.c`: the transport of the build against a mock HTTP server the test forks on 127.0.0.1: a plain
   and a chunked answer, the query escaping, the API key and siteaccess headers, RFC 9457 problems (401, 404), a
   refused connection, and `expcat` against the same server.
-- CI: Linux (gcc and clang; glibc on Ubuntu and musl on Alpine; libcurl, Mbed TLS 2.28 and 3.6, no TLS; Makefile and
+- CI: Linux (gcc and clang; glibc on Ubuntu and musl on Alpine; libcurl, Mbed TLS 2.28, 3.6 and 4.x, no TLS; Makefile and
   CMake), macOS (libcurl and Mbed TLS 3.6), and FreeBSD, OpenBSD, NetBSD, DragonFly BSD, OmniOS and Solaris in
   virtual machines (the native make, `make check`, `make c89`). An installed copy is used through pkg-config and
   through the CMake package. The BSD packing lists are compared with what `make install` stages.

@@ -1,6 +1,6 @@
 /*
  * exp_net_socket.c - the socket transport: BSD sockets (POSIX systems, or lwIP with EXP_LWIP), TLS 1.2/1.3 through
- * Mbed TLS (2.28 LTS or 3.6 LTS), and the HTTP/1.1 of the core (exp_client.c). For systems without libcurl, and for
+ * Mbed TLS (2.28, 3.6 or 4.x), and the HTTP/1.1 of the core (exp_client.c). For systems without libcurl, and for
  * FreeRTOS with lwIP. EXP_NO_TLS leaves Mbed TLS out (plain http:// only).
  *
  * The POSIX and lwIP sibling of exp_net_mbedtls.c in the Win32 and DOS clients (Winsock, Watt-32): the same
@@ -8,8 +8,9 @@
  *
  * Root certificates: the PEM text of exp_net_set_ca_pem(), else the file of exp_net_set_ca_file(), else the file the
  * environment variable EXP_CA_FILE names, else the first bundle found at the usual places of Linux distributions, the
- * BSDs, macOS and illumos. Random numbers: Mbed TLS's platform entropy (getrandom, /dev/urandom); on lwIP the
- * program gives a hardware source through MBEDTLS_ENTROPY_HARDWARE_ALT (see embedded/freertos-lwip).
+ * BSDs, macOS and illumos. Random numbers: Mbed TLS's platform entropy (getrandom, /dev/urandom) through CTR_DRBG
+ * with 2.28 and 3.6, through PSA with 4.x; on lwIP the program gives a hardware source through
+ * MBEDTLS_ENTROPY_HARDWARE_ALT (see embedded/freertos-lwip).
  *
  * SPDX-FileCopyrightText: 2026 7x (se7enx.com), Exponential Foundation and 7x
  * SPDX-License-Identifier: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
@@ -35,14 +36,19 @@
 #ifndef EXP_NO_TLS
 #include "mbedtls/version.h"
 #include "mbedtls/ssl.h"
-#include "mbedtls/entropy.h"
-#include "mbedtls/ctr_drbg.h"
 #include "mbedtls/x509_crt.h"
 #include "mbedtls/error.h"
 #if MBEDTLS_VERSION_MAJOR >= 4
-#error "exp_net_socket.c is written for Mbed TLS 2.28 and 3.6; build with TRANSPORT=curl, or an Mbed TLS 3.6"
-#endif
+#define EXP_PSA_RNG 1            /* 4.x: the random generator is PSA's own */
+#define EXP_PSA_INIT 1
+#else
+#include "mbedtls/entropy.h"
+#include "mbedtls/ctr_drbg.h"
 #if MBEDTLS_VERSION_MAJOR >= 3 && defined(MBEDTLS_PSA_CRYPTO_C)
+#define EXP_PSA_INIT 1           /* 3.6: TLS 1.3 needs PSA started */
+#endif
+#endif
+#ifdef EXP_PSA_INIT
 #include "psa/crypto.h"
 #endif
 #endif
@@ -72,8 +78,10 @@ static const char *ca_text = NULL;
 
 #ifndef EXP_NO_TLS
 static int tls_ready = 0;                 /* the generator is seeded */
+#ifndef EXP_PSA_RNG
 static mbedtls_entropy_context entropy;
 static mbedtls_ctr_drbg_context drbg;
+#endif
 static int roots_loaded = 0;
 static mbedtls_x509_crt roots;
 static int conf_ready[2] = { 0, 0 };      /* [0] without verification, [1] with */
@@ -120,9 +128,11 @@ void exp_net_close(void)
         mbedtls_x509_crt_free(&roots);
     }
     if (tls_ready) {
+#ifndef EXP_PSA_RNG
         mbedtls_ctr_drbg_free(&drbg);
         mbedtls_entropy_free(&entropy);
-#if MBEDTLS_VERSION_MAJOR >= 3 && defined(MBEDTLS_PSA_CRYPTO_C)
+#endif
+#ifdef EXP_PSA_INIT
         mbedtls_psa_crypto_free();
 #endif
     }
@@ -236,7 +246,9 @@ static int io_recv(void *ctx, unsigned char *buf, size_t len)
 /* The configuration for verify (1) or not (0): the generator, the root certificates, TLS 1.2 (and 1.3 with 3.x). */
 static mbedtls_ssl_config *config(int verify, char *error, int error_size)
 {
+#ifndef EXP_PSA_RNG
     static const char personal[] = "libexponentialcms";
+#endif
     char what[260];
     const char *file = NULL;
     int rc;
@@ -246,12 +258,13 @@ static mbedtls_ssl_config *config(int verify, char *error, int error_size)
         return &conf[verify];
     }
     if (!tls_ready) {
-#if MBEDTLS_VERSION_MAJOR >= 3 && defined(MBEDTLS_PSA_CRYPTO_C)
+#ifdef EXP_PSA_INIT
         if (psa_crypto_init() != PSA_SUCCESS) {
-            set_error(error, error_size, "TLS: the crypto library did not start");
+            set_error(error, error_size, "TLS: the crypto library did not start (no random numbers?)");
             return NULL;
         }
 #endif
+#ifndef EXP_PSA_RNG
         mbedtls_entropy_init(&entropy);
         mbedtls_ctr_drbg_init(&drbg);
         rc = mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &entropy, (const unsigned char *) personal,
@@ -262,6 +275,7 @@ static mbedtls_ssl_config *config(int verify, char *error, int error_size)
             mbedtls_entropy_free(&entropy);
             return NULL;
         }
+#endif
         tls_ready = 1;
     }
     if (verify && !roots_loaded) {
@@ -298,7 +312,9 @@ static mbedtls_ssl_config *config(int verify, char *error, int error_size)
 #else
     mbedtls_ssl_conf_min_version(&conf[verify], MBEDTLS_SSL_MAJOR_VERSION_3, MBEDTLS_SSL_MINOR_VERSION_3);
 #endif
+#ifndef EXP_PSA_RNG
     mbedtls_ssl_conf_rng(&conf[verify], mbedtls_ctr_drbg_random, &drbg);
+#endif
     if (verify) {
         mbedtls_ssl_conf_authmode(&conf[verify], MBEDTLS_SSL_VERIFY_REQUIRED);
         mbedtls_ssl_conf_ca_chain(&conf[verify], &roots, NULL);
