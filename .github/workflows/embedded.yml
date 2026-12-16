@@ -57,13 +57,13 @@ jobs:
       - name: Build the expcat sample (Zephyr v4.5.0, frdm_k64f)
         run: |
           docker run --rm -u root -v "$PWD/ws:/workdir" -w /workdir ghcr.io/zephyrproject-rtos/ci:v0.30.0 bash -c '
-            set -e
+            set -eo pipefail
             git config --global --add safe.directory "*"
             west init -l --mf embedded/zephyr/west.yml exponentialcms-client-c
             west update --narrow -o=--depth=1
             west zephyr-export
             west build -b frdm_k64f -d build exponentialcms-client-c/embedded/zephyr/samples/expcat 2>&1 | tee build.log
-            arm-zephyr-eabi-size build/zephyr/zephyr.elf > size.txt || /opt/toolchains/zephyr-sdk-*/arm-zephyr-eabi/bin/arm-zephyr-eabi-size build/zephyr/zephyr.elf > size.txt
+            "$(find /opt/toolchains -name arm-zephyr-eabi-size -type f | head -1)" build/zephyr/zephyr.elf > size.txt
           '
       - name: Footprint
         run: |

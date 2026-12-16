@@ -25,3 +25,4 @@ manifest:
           - hal_nxp
           - mbedtls
           - picolibc
+          - tf-psa-crypto
