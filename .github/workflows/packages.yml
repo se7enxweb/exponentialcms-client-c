@@ -63,9 +63,9 @@ jobs:
           adduser -D builder && addgroup builder abuild
           mkdir -p /home/builder/pkg && cp packaging/alpine/APKBUILD dist/*.tar.gz /home/builder/pkg/
           chown -R builder /home/builder
-          su builder -c 'abuild-keygen -a -n -q'
+          su -l builder -c 'abuild-keygen -a -n -q'
           cp /home/builder/.abuild/*.rsa.pub /etc/apk/keys/
-          su builder -c 'cd ~/pkg && SRCDEST=$HOME/pkg abuild -d'
+          su -l builder -c 'cd ~/pkg && SRCDEST=$HOME/pkg abuild -d'
           apk add --no-cache /home/builder/packages/*/*/libexponentialcms-[0-9]*.apk /home/builder/packages/*/*/libexponentialcms-tools-*.apk
           expcat -V
 
@@ -82,6 +82,6 @@ jobs:
           useradd -m builder
           mkdir -p /home/builder/pkg && cp packaging/arch/PKGBUILD dist/*.tar.gz /home/builder/pkg/
           chown -R builder /home/builder
-          su builder -c 'cd ~/pkg && makepkg --skipchecksums -f'
+          su -l builder -c 'cd ~/pkg && makepkg -f'
           pacman -U --noconfirm /home/builder/pkg/libexponentialcms-*.pkg.tar.zst
           expcat -V
