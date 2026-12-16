@@ -95,7 +95,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: footprint-freertos-lwip
-          path: footprint/
+          path: |
+            footprint/
+            embedded/freertos-lwip/build/expcat.map
 
   host:
     runs-on: ubuntu-latest

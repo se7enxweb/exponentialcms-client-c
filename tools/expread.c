@@ -61,7 +61,7 @@ static void line_at(int row, int attr, const char *text)
             mvaddch(row, i, ' ');
         }
     }
-    mvaddnstr(row, 0, text != NULL ? text : "", fit(text != NULL ? text : "", cols - 1));
+    mvaddnstr(row, 0, (char *) (text != NULL ? text : ""), fit(text != NULL ? text : "", cols - 1));   /* X/Open curses: char * */
     if (attr != 0) {
         attroff(attr);
     }

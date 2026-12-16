@@ -6,7 +6,8 @@
 #   make TRANSPORT=plain                    sockets without TLS (http:// only)
 #   make check                              the decoder test and the mock server test
 #   make c89                                the portable core and expcat as strict C89
-#   make install PREFIX=/usr DESTDIR=...    MANDIR, LIBDIR, PKGCONFIGDIR, INCLUDEDIR, BINDIR may be set as well
+#   make PREFIX=/usr && make install PREFIX=/usr DESTDIR=...   the same PREFIX for both (pkg-config file,
+#                                           macOS install name); MANDIR, LIBDIR, PKGCONFIGDIR, INCLUDEDIR, BINDIR too
 #   make TOOLS=expcat                       without the curses reader; TOOLS= for the library only
 #   make LIBRARIES=libexponentialcms.a      without the shared library
 #   make LIBexponentialcms_VERSION=0.0      OpenBSD: the major.minor of the shared library (SHARED_LIBS)
@@ -63,7 +64,7 @@ PC_REQUIRES_curl = libcurl
 PC_REQUIRES_mbedtls =
 PC_REQUIRES_plain =
 PC_LIBS_curl =
-PC_LIBS_mbedtls = $(MBEDTLS_LIBS)
+PC_LIBS_mbedtls = -lmbedtls -lmbedx509 -lmbedcrypto
 PC_LIBS_plain =
 
 CORE_OBJS = src/exp_json.o src/exp_client.o src/exp_api.o

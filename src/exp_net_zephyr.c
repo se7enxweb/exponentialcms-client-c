@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <errno.h>
 
 #include <zephyr/kernel.h>
 #include <zephyr/net/socket.h>

@@ -65,8 +65,8 @@ jobs:
       - name: Build and test (make)
         if: matrix.build == 'make'
         run: |
-          make CC=${{ matrix.cc }} TRANSPORT=${{ matrix.transport }} WARNFLAGS="-Wall -Wextra -Wno-unused-parameter -Werror"
-          make CC=${{ matrix.cc }} TRANSPORT=${{ matrix.transport }} check
+          make CC=${{ matrix.cc }} TRANSPORT=${{ matrix.transport }} PREFIX=/opt/expcms WARNFLAGS="-Wall -Wextra -Wno-unused-parameter -Werror"
+          make CC=${{ matrix.cc }} TRANSPORT=${{ matrix.transport }} PREFIX=/opt/expcms check
           make CC=${{ matrix.cc }} c89
           make TRANSPORT=${{ matrix.transport }} install DESTDIR=$PWD/stage PREFIX=/opt/expcms
           ls -lR stage
