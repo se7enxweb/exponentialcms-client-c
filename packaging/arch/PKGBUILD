@@ -9,7 +9,7 @@ license=('MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later')
 depends=('curl' 'ncurses')
 makedepends=('cmake')
 source=("https://github.com/se7enxweb/exponentialcms-client-c/releases/download/v$pkgver/exponentialcms-client-c-$pkgver.tar.gz")
-sha256sums=('0000000000000000000000000000000000000000000000000000000000000000')
+sha256sums=('4ccde52cca210254c1f3d14d7c3f5235a43ee40c61c86f37bd1931a520fb8901')
 
 build() {
   cmake -B build -S "exponentialcms-client-c-$pkgver" \

@@ -3,7 +3,7 @@ class Libexponentialcms < Formula
   desc "C client of the Exponential CMS content REST API"
   homepage "https://github.com/se7enxweb/exponentialcms-client-c"
   url "https://github.com/se7enxweb/exponentialcms-client-c/releases/download/v0.0.1/exponentialcms-client-c-0.0.1.tar.gz"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "4ccde52cca210254c1f3d14d7c3f5235a43ee40c61c86f37bd1931a520fb8901"
   license any_of: ["MIT", "LGPL-2.1-or-later", "GPL-2.0-or-later"]
 
   depends_on "cmake" => :build
