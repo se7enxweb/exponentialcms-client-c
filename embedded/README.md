@@ -84,10 +84,11 @@ their size before merging.
 | ESP32-C3 (RISC-V), ESP-IDF 5.5.7 | riscv32-esp-elf gcc, -Os | 7,035 B | 4 B | 862 KB (code 670,440 B, data 191,628 B) | DRAM 107,330 B |
 | ESP32-C3 (RISC-V), ESP-IDF 6.1.1 | riscv32-esp-elf gcc, -Os | 6,927 B | 4 B | 887 KB (code 691,570 B, data 195,488 B) | DRAM 98,792 B |
 | Cortex-M4F, FreeRTOS 11.2 + lwIP 2.2.1 + Mbed TLS 3.6.8 | arm-none-eabi-gcc 14.2, -Os | 9,416 B | 1,532 B | 315,404 B (Mbed TLS 216 KB, lwIP 55 KB) | 108,380 B (FreeRTOS heap 48 KiB, lwIP 45 KiB) |
-ZEPHYR_ROW
+| NXP FRDM-K64F (Cortex-M4F), Zephyr 4.5.0 (Mbed TLS 4 / TF-PSA-Crypto) | Zephyr SDK 1.0.1 gcc 14.3, -Os | 7,294 B | 1,032 B | 205,240 B | 178,028 B (heaps: 48 KiB libc, 56 KB Mbed TLS) |
 
 The whole ESP-IDF images are dominated by Wi-Fi, lwIP, Mbed TLS and the full certificate bundle; the library itself
-is 5.5 to 7 KB on every embedded target. On the heap at run time it needs the answer (a few KB for `version`, 20 to
+is 5.5 to 9.5 KB on every embedded target (the most where it speaks HTTP/1.1 and TLS itself,
+on lwIP). On the heap at run time it needs the answer (a few KB for `version`, 20 to
 60 KB for a page of 25 items), its parsed form (about the same again), and the TLS stack's buffers (about 40 KB for
 Mbed TLS with 16 KB records).
 
