@@ -242,6 +242,6 @@ jobs:
           run: |
             set -e
             uname -a
-            gmake CC=gcc
-            gmake CC=gcc check
+            gmake CC=gcc CURSES_CFLAGS= CURSES_LIBS=-lcurses   # the ncursesw.pc of Solaris names its 32-bit library
+            gmake CC=gcc CURSES_CFLAGS= CURSES_LIBS=-lcurses check
             gmake CC=gcc c89
