@@ -65,9 +65,9 @@ jobs:
           chown -R builder /home/builder
           su -l builder -c 'abuild-keygen -a -n'
           cp /home/builder/.config/abuild/*.rsa.pub /etc/apk/keys/
-          su -l builder -c 'cd ~/pkg && SRCDEST=$HOME/pkg abuild -d'
-          find / -name 'libexponentialcms*.apk' -path '*/packages/*' 2>/dev/null
-          apk add --no-cache $(find / -name 'libexponentialcms-0*.apk' -path '*/packages/*' 2>/dev/null) $(find / -name 'libexponentialcms-tools-*.apk' -path '*/packages/*' 2>/dev/null)
+          su -l builder -c 'cd ~/pkg && SRCDEST=$HOME/pkg REPODEST=$HOME/repo abuild -d'
+          ls -lR /home/builder/repo
+          apk add --no-cache /home/builder/repo/*/*/libexponentialcms-0*.apk /home/builder/repo/*/*/libexponentialcms-tools-*.apk
           expcat -V
 
   arch:
