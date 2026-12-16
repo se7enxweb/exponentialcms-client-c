@@ -71,7 +71,26 @@ The root certificate is PEM text in flash (`exp_net_set_ca_pem()`); there are no
 
 ## Footprint
 
-Measured by the Embedded workflow (its run summary has the full tables). Flash is text, rodata and initialised data;
-RAM is data and bss. The heap the library uses at run time (the answer and its arena) is not in these numbers.
+Measured by the Embedded workflow on 2026-12-16 (its run summary has the full tables). "Library" is what
+libexponentialcms leaves in the linked image after unused code is dropped (`--gc-sections`): the examples call
+`exp_get_version` and `exp_list_children`, so the decoders of the other operations are not in it. "Image" is the
+whole program with its RTOS, IP stack and TLS. String constants that the linker merges across inputs are counted at
+their size before merging.
 
-FOOTPRINT_TABLE
+| Target | Toolchain | Library flash | Library RAM (static) | Image flash | Image RAM (static) |
+|---|---|---|---|---|---|
+| ESP32 (Xtensa), ESP-IDF 5.5.7 | xtensa-esp-elf gcc, -Os | 5,640 B | 4 B | 786 KB (code 602,256 B, data 183,724 B) | IRAM 90,391 B, DRAM 35,220 B |
+| ESP32 (Xtensa), ESP-IDF 6.1.1 | xtensa-esp-elf gcc, -Os | 5,613 B | 4 B | 814 KB (code 624,876 B, data 188,828 B) | IRAM 81,319 B, DRAM 38,434 B |
+| ESP32-C3 (RISC-V), ESP-IDF 5.5.7 | riscv32-esp-elf gcc, -Os | 7,035 B | 4 B | 862 KB (code 670,440 B, data 191,628 B) | DRAM 107,330 B |
+| ESP32-C3 (RISC-V), ESP-IDF 6.1.1 | riscv32-esp-elf gcc, -Os | 6,927 B | 4 B | 887 KB (code 691,570 B, data 195,488 B) | DRAM 98,792 B |
+| Cortex-M4F, FreeRTOS 11.2 + lwIP 2.2.1 + Mbed TLS 3.6.8 | arm-none-eabi-gcc 14.2, -Os | 9,416 B | 1,532 B | 315,404 B (Mbed TLS 216 KB, lwIP 55 KB) | 108,380 B (FreeRTOS heap 48 KiB, lwIP 45 KiB) |
+ZEPHYR_ROW
+
+The whole ESP-IDF images are dominated by Wi-Fi, lwIP, Mbed TLS and the full certificate bundle; the library itself
+is 5.5 to 7 KB on every embedded target. On the heap at run time it needs the answer (a few KB for `version`, 20 to
+60 KB for a page of 25 items), its parsed form (about the same again), and the TLS stack's buffers (about 40 KB for
+Mbed TLS with 16 KB records).
+
+For comparison, on Linux x86_64 (gcc 15, -Os, nothing dropped): the whole library is 25,155 B of code with the
+libcurl transport, 28,814 B with Mbed TLS sockets and 26,023 B without TLS; the generated decoders and operations
+are 14,335 B of that.
