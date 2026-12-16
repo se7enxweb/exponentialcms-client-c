@@ -128,8 +128,8 @@ the other way. Both build the shared and the static library, `expcat`, `expread`
 | without expread (curses) | `make TOOLS=expcat` | `-DEXP_BUILD_EXPREAD=OFF` |
 | install | `make install PREFIX=/usr DESTDIR=...` (`LIBDIR`, `MANDIR`, `PKGCONFIGDIR`) | `cmake --install build --prefix /usr` |
 
-`expread` links ncursesw where pkg-config finds it, else the system's curses (on Solaris use the system's:
-`make CURSES_CFLAGS= CURSES_LIBS=-lcurses`). On illumos and Solaris use GNU make (`gmake`). Run `make clean` after
+`expread` links ncursesw where pkg-config finds it, else the system's curses (on Solaris use the system's,
+with a C standard before C23 for its `curses.h`: `gmake CFLAGS="-O2 -std=gnu11" CURSES_CFLAGS= CURSES_LIBS=-lcurses`). On illumos and Solaris use GNU make (`gmake`). Run `make clean` after
 changing `TRANSPORT`.
 
 ## Embedded

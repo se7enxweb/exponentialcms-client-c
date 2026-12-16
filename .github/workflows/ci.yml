@@ -98,7 +98,7 @@ jobs:
 
   musl:
     runs-on: ubuntu-latest
-    container: alpine:latest
+    container: public.ecr.aws/docker/library/alpine:latest
     strategy:
       fail-fast: false
       matrix:
@@ -242,6 +242,6 @@ jobs:
           run: |
             set -e
             uname -a
-            gmake CC=gcc CURSES_CFLAGS= CURSES_LIBS=-lcurses   # the ncursesw.pc of Solaris names its 32-bit library
-            gmake CC=gcc CURSES_CFLAGS= CURSES_LIBS=-lcurses check
+            gmake CC=gcc CFLAGS="-O2 -std=gnu11" CURSES_CFLAGS= CURSES_LIBS=-lcurses   # 32-bit ncursesw.pc; curses.h predates C23
+            gmake CC=gcc CFLAGS="-O2 -std=gnu11" CURSES_CFLAGS= CURSES_LIBS=-lcurses check
             gmake CC=gcc c89

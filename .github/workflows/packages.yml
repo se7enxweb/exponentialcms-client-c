@@ -18,7 +18,7 @@ permissions:
 jobs:
   debian:
     runs-on: ubuntu-latest
-    container: debian:stable
+    container: public.ecr.aws/docker/library/debian:stable
     steps:
       - run: apt-get update -q && apt-get install -y -q build-essential devscripts debhelper cmake pkgconf libcurl4-openssl-dev libncurses-dev git
       - uses: actions/checkout@v4
@@ -36,7 +36,7 @@ jobs:
 
   fedora:
     runs-on: ubuntu-latest
-    container: fedora:latest
+    container: public.ecr.aws/docker/library/fedora:latest
     steps:
       - run: dnf install -y -q rpm-build gcc cmake 'pkgconfig(libcurl)' 'pkgconfig(ncursesw)' git tar gzip python3
       - uses: actions/checkout@v4
@@ -52,7 +52,7 @@ jobs:
 
   alpine:
     runs-on: ubuntu-latest
-    container: alpine:latest
+    container: public.ecr.aws/docker/library/alpine:latest
     steps:
       - run: apk add --no-cache alpine-sdk cmake samurai curl-dev ncurses-dev git sudo
       - uses: actions/checkout@v4
@@ -70,7 +70,7 @@ jobs:
 
   arch:
     runs-on: ubuntu-latest
-    container: archlinux:latest
+    container: public.ecr.aws/docker/library/archlinux:latest
     steps:
       - run: pacman -Syu --noconfirm --needed base-devel cmake curl ncurses git
       - uses: actions/checkout@v4
