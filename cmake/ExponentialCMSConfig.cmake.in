@@ -1,6 +1,6 @@
 # ExponentialCMS - the CMake package of libexponentialcms:
 #
-#   find_package(ExponentialCMS 0.0.1 REQUIRED)
+#   find_package(ExponentialCMS 0.0.2 REQUIRED)
 #   target_link_libraries(app PRIVATE ExponentialCMS::exponentialcms)          the shared library
 #   target_link_libraries(app PRIVATE ExponentialCMS::exponentialcms_static)   the static library
 #

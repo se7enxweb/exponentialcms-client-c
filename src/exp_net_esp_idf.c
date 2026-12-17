@@ -33,6 +33,8 @@ typedef struct {
     int too_large;
     char *served_schema;
     int schema_size;
+    char *etag;
+    int etag_size;
 } ExpEspAnswer;
 
 int exp_net_open(void)
@@ -81,6 +83,14 @@ static esp_err_t on_event(esp_http_client_event_t *event)
         }
         memcpy(a->served_schema, event->header_value, len);
         a->served_schema[len] = '\0';
+    } else if (event->event_id == HTTP_EVENT_ON_HEADER && event->header_key != NULL && event->header_value != NULL
+               && a->etag != NULL && a->etag_size > 0 && strcasecmp(event->header_key, "ETag") == 0) {
+        len = strlen(event->header_value);
+        if (len >= (size_t) a->etag_size) {
+            len = (size_t) a->etag_size - 1;
+        }
+        memcpy(a->etag, event->header_value, len);
+        a->etag[len] = '\0';
     } else if (event->event_id == HTTP_EVENT_ON_DATA && event->data_len > 0 && !a->too_large) {
         n = (unsigned long) event->data_len;
         if (a->len + n + 1 > a->cap) {
@@ -101,6 +111,23 @@ static esp_err_t on_event(esp_http_client_event_t *event)
         a->data[a->len] = '\0';
     }
     return ESP_OK;
+}
+
+static esp_http_client_method_t method_of(const char *method)
+{
+    if (method == NULL || strcmp(method, "GET") == 0) {
+        return HTTP_METHOD_GET;
+    }
+    if (strcmp(method, "POST") == 0) {
+        return HTTP_METHOD_POST;
+    }
+    if (strcmp(method, "PUT") == 0) {
+        return HTTP_METHOD_PUT;
+    }
+    if (strcmp(method, "PATCH") == 0) {
+        return HTTP_METHOD_PATCH;
+    }
+    return HTTP_METHOD_DELETE;
 }
 
 static void copy_error(char *error, int error_size, const char *text)
@@ -126,6 +153,11 @@ char *exp__http_native(const ExpHttpRequest *request, unsigned long *body_len, i
     memset(&answer, 0, sizeof(answer));
     answer.served_schema = served_schema;
     answer.schema_size = schema_size;
+    answer.etag = request->etag;
+    answer.etag_size = request->etag_size;
+    if (request->etag != NULL && request->etag_size > 0) {
+        request->etag[0] = '\0';
+    }
     url = (char *) malloc(strlen(request->host) + strlen(request->path) + 24);
     if (url == NULL) {
         copy_error(error, error_size, "out of memory");
@@ -136,7 +168,7 @@ char *exp__http_native(const ExpHttpRequest *request, unsigned long *body_len, i
 
     memset(&config, 0, sizeof(config));
     config.url = url;
-    config.method = HTTP_METHOD_GET;
+    config.method = method_of(request->method);
     config.timeout_ms = request->timeout * 1000;
     config.event_handler = on_event;
     config.user_data = &answer;
@@ -166,6 +198,13 @@ char *exp__http_native(const ExpHttpRequest *request, unsigned long *body_len, i
     }
     if (request->siteaccess != NULL) {
         esp_http_client_set_header(client, "X-Siteaccess", request->siteaccess);
+    }
+    if (request->if_none_match != NULL) {
+        esp_http_client_set_header(client, "If-None-Match", request->if_none_match);
+    }
+    if (request->body != NULL) {
+        esp_http_client_set_header(client, "Content-Type", "application/json");
+        esp_http_client_set_post_field(client, request->body, (int) request->body_len);
     }
     rc = esp_http_client_perform(client);
     if (rc == ESP_OK) {

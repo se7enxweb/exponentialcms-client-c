@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.0.2 (2026-12-17)
+
+- Updated: The client is generated from the kernel's core contract `share/api/exponential-core.openapi.json` (schema
+  `32822b8b68a6`, published by se7enxweb/exponential since `d867300022`, before `da5fb4df49c5`), the read API with
+  the editorial, media and access feature sets. The scripts take `CONTRACT=core|extended` (default core).
+- Added: The operations of the editorial, media and access feature sets: drafts, versions, diff, locks, locations,
+  translations, approval, scheduling, preview tokens, uploads, image aliases and focal points, access checks.
+- Updated: `GET /resolve` takes `urlAlias`; `path` is deprecated and still accepted.
+- Updated: `Content` is one object schema instead of an `allOf`, every cacheable GET takes `If-None-Match`, and
+  eztags fields carry `<field>_tags`.
+- Added: Every operation of the contract is generated, not only GET: POST, PUT, PATCH and DELETE take their request
+  body as JSON text (`body_json`, sent as `application/json`). List query parameters are a pointer and a count, sent
+  comma separated; boolean query parameters are `int` (-1: absent).
+- Added: `if_none_match` on every cacheable GET (sent as If-None-Match), `exp_client_etag()` and
+  `exp_client_not_modified()`: a 304 answer returns NULL and is reported as not modified.
+- Added: `exp_client_problem()`: the RFC 9457 problem of the last error answer, decoded (type, title, status,
+  detail, code, requestId).
+- Added: `exp_resolve()` sends the alias as `urlAlias` and as the deprecated `path` (a kernel before the 6.0.15
+  contract knows only `path`); `expcat resolve` uses it. `exp_client_request()` sends any method with a JSON body.
+- Updated: The shared C core: the transports (libcurl, sockets, ESP-IDF, Zephyr) send the method, the JSON body and
+  If-None-Match and read the ETag (`ExpHttpRequest` has `method`, `body`, `if_none_match` and `etag`); CORE.md lists
+  what the copies take in their next release.
+- Updated: The generated signatures: every cacheable GET has `if_none_match` as its last argument (pass NULL), and
+  `exp_resolve_path()` takes `url_alias` before `path`. Programs written for 0.0.1 add the NULL.
+- Added: Tests: a POST with a JSON body, a POST without one, If-None-Match and 304, a comma separated list, /resolve
+  with urlAlias and path, and 401, 403 and 404 problems decoded.
+
 ## 0.0.1 (2026-12-16)
 
 - Added: libexponentialcms, the C client of the content REST API `/api/content/v1` for POSIX systems: the value

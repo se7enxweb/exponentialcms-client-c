@@ -1,6 +1,6 @@
 .\" SPDX-FileCopyrightText: 2026 7x (se7enx.com), Exponential Foundation and 7x
 .\" SPDX-License-Identifier: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
-.TH LIBEXPONENTIALCMS 3 "2026-12-16" "libexponentialcms 0.0.1" "Library Functions Manual"
+.TH LIBEXPONENTIALCMS 3 "2026-12-17" "libexponentialcms 0.0.2" "Library Functions Manual"
 .SH NAME
 libexponentialcms \- C client of the Exponential content REST API
 .SH SYNOPSIS
@@ -48,7 +48,7 @@ int main(void)
     if (!exp_net_open()) { fprintf(stderr, "%s\en", exp_net_error()); return 1; }
     client = exp_client_new("https://www.example.com");
     page = exp_list_children(client, 2, NULL, NULL, 10, EXP_UNSET,
-                             NULL, NULL, NULL, NULL, EXP_UNSET);
+                             NULL, NULL, NULL, NULL, EXP_UNSET, NULL);
     if (page == NULL) {
         fprintf(stderr, "%s\en", exp_client_error(client));
     } else {

@@ -1,6 +1,6 @@
 COMMENT =	C client of the Exponential CMS content REST API
 
-V =		0.0.1
+V =		0.0.2
 DISTNAME =	exponentialcms-client-c-${V}
 PKGNAME =	libexponentialcms-${V}
 CATEGORIES =	www devel

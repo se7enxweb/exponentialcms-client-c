@@ -34,6 +34,8 @@ typedef struct {
     int too_large;
     char *served_schema;
     int schema_size;
+    char *etag;
+    int etag_size;
 } ExpCurlAnswer;
 
 int exp_net_open(void)
@@ -130,33 +132,44 @@ static size_t on_body(char *data, size_t size, size_t count, void *user)
     return (size_t) n;
 }
 
-static size_t on_header(char *line, size_t size, size_t count, void *user)
+/* The value of the header line when its name is name (lower case, with the colon), in out; 1 when it was. */
+static int take_header(const char *line, size_t n, const char *name, char *out, int out_size)
 {
-    static const char name[] = "x-exponential-schema:";
-    ExpCurlAnswer *a = (ExpCurlAnswer *) user;
-    size_t n = size * count, i, len = sizeof(name) - 1;
+    size_t i, len = strlen(name);
     const char *v, *end;
 
-    if (n > len) {
-        for (i = 0; i < len; i++) {
-            if (tolower((unsigned char) line[i]) != name[i]) {
-                return n;
-            }
+    if (out == NULL || out_size <= 0 || n <= len) {
+        return 0;
+    }
+    for (i = 0; i < len; i++) {
+        if (tolower((unsigned char) line[i]) != name[i]) {
+            return 0;
         }
-        v = line + len;
-        end = line + n;
-        while (v < end && (*v == ' ' || *v == '\t')) {
-            v++;
-        }
-        while (end > v && (end[-1] == '\r' || end[-1] == '\n' || end[-1] == ' ')) {
-            end--;
-        }
-        i = (size_t) (end - v);
-        if (i >= (size_t) a->schema_size) {
-            i = (size_t) a->schema_size - 1;
-        }
-        memcpy(a->served_schema, v, i);
-        a->served_schema[i] = '\0';
+    }
+    v = line + len;
+    end = line + n;
+    while (v < end && (*v == ' ' || *v == '\t')) {
+        v++;
+    }
+    while (end > v && (end[-1] == '\r' || end[-1] == '\n' || end[-1] == ' ')) {
+        end--;
+    }
+    i = (size_t) (end - v);
+    if (i >= (size_t) out_size) {
+        i = (size_t) out_size - 1;
+    }
+    memcpy(out, v, i);
+    out[i] = '\0';
+    return 1;
+}
+
+static size_t on_header(char *line, size_t size, size_t count, void *user)
+{
+    ExpCurlAnswer *a = (ExpCurlAnswer *) user;
+    size_t n = size * count;
+
+    if (!take_header(line, n, "x-exponential-schema:", a->served_schema, a->schema_size)) {
+        take_header(line, n, "etag:", a->etag, a->etag_size);
     }
     return n;
 }
@@ -192,11 +205,17 @@ char *exp__http_native(const ExpHttpRequest *request, unsigned long *body_len, i
     memset(&answer, 0, sizeof(answer));
     answer.served_schema = served_schema;
     answer.schema_size = schema_size;
+    answer.etag = request->etag;
+    answer.etag_size = request->etag_size;
+    if (request->etag != NULL && request->etag_size > 0) {
+        request->etag[0] = '\0';
+    }
 
     need = (unsigned long) (strlen(request->host) + strlen(request->path) + 32);
     url = (char *) malloc(need);
     line = (char *) malloc(need + (request->api_key != NULL ? strlen(request->api_key) : 0)
-                           + (request->siteaccess != NULL ? strlen(request->siteaccess) : 0) + 32);
+                           + (request->siteaccess != NULL ? strlen(request->siteaccess) : 0)
+                           + (request->if_none_match != NULL ? strlen(request->if_none_match) : 0) + 32);
     curl = curl_easy_init();
     if (url == NULL || line == NULL || curl == NULL) {
         copy_error(error, error_size, "out of memory");
@@ -221,6 +240,16 @@ char *exp__http_native(const ExpHttpRequest *request, unsigned long *body_len, i
         grown = curl_slist_append(headers, line);
         headers = grown != NULL ? grown : headers;
     }
+    if (headers != NULL && request->if_none_match != NULL) {
+        sprintf(line, "If-None-Match: %s", request->if_none_match);
+        grown = curl_slist_append(headers, line);
+        headers = grown != NULL ? grown : headers;
+    }
+    if (headers != NULL && request->method != NULL && strcmp(request->method, "GET") != 0) {
+        /* a body is JSON; without one, no Content-Type at all (curl would name a form) */
+        grown = curl_slist_append(headers, request->body != NULL ? "Content-Type: application/json" : "Content-Type:");
+        headers = grown != NULL ? grown : headers;
+    }
     free(line);
 
     curl_error[0] = '\0';
@@ -228,6 +257,12 @@ char *exp__http_native(const ExpHttpRequest *request, unsigned long *body_len, i
     curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
     curl_easy_setopt(curl, CURLOPT_USERAGENT, request->user_agent);
     curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, curl_error);
+    if (request->method != NULL && strcmp(request->method, "GET") != 0) {
+        /* POST, PUT, PATCH, DELETE: the body as is (none: Content-Length 0), the method by name */
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, request->body != NULL ? request->body : "");
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, (long) (request->body != NULL ? request->body_len : 0UL));
+        curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, request->method);
+    }
     curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, (long) request->timeout);
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, (long) request->timeout);

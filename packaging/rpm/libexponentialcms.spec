@@ -1,5 +1,5 @@
 Name:           libexponentialcms
-Version:        0.0.1
+Version:        0.0.2
 Release:        1%{?dist}
 Summary:        C client of the Exponential CMS content REST API
 License:        MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
@@ -75,5 +75,8 @@ reader that browses its content tree.
 %{_mandir}/man1/expread.1*
 
 %changelog
+* Thu Dec 17 2026 7x <info@se7enx.com> - 0.0.2-1
+- Generated from the kernel's current core contract (schema 32822b8b68a6): every operation, GET, POST and
+  DELETE, with JSON request bodies, If-None-Match and decoded problems.
 * Wed Dec 16 2026 7x <info@se7enx.com> - 0.0.1-1
 - First release.

@@ -37,11 +37,14 @@ typedef struct {
     int too_large;
     int status;
     int in_schema;            /* the header being read is X-Exponential-Schema */
+    int in_etag;              /* the header being read is ETag */
     int last_was_value;
     char field[32];
     unsigned field_len;
     char *served_schema;
     int schema_size;
+    char *etag;
+    int etag_size;
 } ExpZephyrAnswer;
 
 int exp_net_open(void)
@@ -115,6 +118,19 @@ static int on_header_value(struct http_parser *parser, const char *at, size_t le
         if (a->in_schema) {
             a->served_schema[0] = '\0';
         }
+        a->in_etag = a->etag != NULL && a->etag_size > 0 && strcasecmp(a->field, "ETag") == 0;
+        if (a->in_etag) {
+            a->etag[0] = '\0';
+        }
+    }
+    if (a->in_etag) {
+        have = strlen(a->etag);
+        if (have + length >= (size_t) a->etag_size) {
+            length = (size_t) a->etag_size - 1 - have;
+        }
+        memcpy(a->etag + have, at, length);
+        a->etag[have + length] = '\0';
+        return 0;
     }
     if (a->in_schema) {
         have = strlen(a->served_schema);
@@ -161,6 +177,23 @@ static int on_response(struct http_response *rsp, enum http_final_call final, vo
         a->status = rsp->http_status_code;
     }
     return 0;
+}
+
+static enum http_method method_of(const char *method)
+{
+    if (method == NULL || strcmp(method, "GET") == 0) {
+        return HTTP_GET;
+    }
+    if (strcmp(method, "POST") == 0) {
+        return HTTP_POST;
+    }
+    if (strcmp(method, "PUT") == 0) {
+        return HTTP_PUT;
+    }
+    if (strcmp(method, "PATCH") == 0) {
+        return HTTP_PATCH;
+    }
+    return HTTP_DELETE;
 }
 
 static void copy_error(char *error, int error_size, const char *text)
@@ -234,8 +267,8 @@ char *exp__http_native(const ExpHttpRequest *request, unsigned long *body_len, i
     ExpZephyrAnswer answer;
     static uint8_t recv_buf[CONFIG_EXPONENTIALCMS_RECV_BUFFER];
     char port[8], text[120];
-    char *agent, *bearer = NULL, *site = NULL;
-    const char *headers[5];
+    char *agent, *bearer = NULL, *site = NULL, *inm = NULL;
+    const char *headers[8];
     int sock, rc, n = 0;
 
     *status = 0;
@@ -261,6 +294,11 @@ char *exp__http_native(const ExpHttpRequest *request, unsigned long *body_len, i
     memset(&answer, 0, sizeof(answer));
     answer.served_schema = served_schema;
     answer.schema_size = schema_size;
+    answer.etag = request->etag;
+    answer.etag_size = request->etag_size;
+    if (request->etag != NULL && request->etag_size > 0) {
+        request->etag[0] = '\0';
+    }
 
     agent = (char *) malloc(strlen(request->user_agent) + 16);
     if (agent != NULL) {
@@ -276,11 +314,24 @@ char *exp__http_native(const ExpHttpRequest *request, unsigned long *body_len, i
         sprintf(site, "X-Siteaccess: %s\r\n", request->siteaccess);
         headers[n++] = site;
     }
+    if (request->if_none_match != NULL && (inm = (char *) malloc(strlen(request->if_none_match) + 20)) != NULL) {
+        sprintf(inm, "If-None-Match: %s\r\n", request->if_none_match);
+        headers[n++] = inm;
+    }
+    if (request->body != NULL) {
+        headers[n++] = "Content-Type: application/json\r\n";   /* Content-Length comes from payload_len */
+    } else if (request->method != NULL && strcmp(request->method, "GET") != 0) {
+        headers[n++] = "Content-Length: 0\r\n";
+    }
     headers[n] = NULL;
 
     sprintf(port, "%u", (unsigned) request->port);
     memset(&req, 0, sizeof(req));
-    req.method = HTTP_GET;
+    req.method = method_of(request->method);
+    if (request->body != NULL) {
+        req.payload = request->body;
+        req.payload_len = (size_t) request->body_len;
+    }
     req.url = request->path;
     req.host = request->host;
     req.port = (request->tls ? request->port != 443 : request->port != 80) ? port : NULL;
@@ -296,6 +347,7 @@ char *exp__http_native(const ExpHttpRequest *request, unsigned long *body_len, i
     free(agent);
     free(bearer);
     free(site);
+    free(inm);
     if (rc < 0 || answer.too_large || answer.status == 0) {
         if (answer.too_large) {
             copy_error(error, error_size, "the answer is too large or memory is short");

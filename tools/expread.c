@@ -225,7 +225,7 @@ static ExpContentPage *load(long location)
 
     sprintf(message, " Loading location %ld from %.200s ...", location, site);
     status(message);
-    page = exp_list_children(client, location, NULL, NULL, 200, EXP_UNSET, NULL, NULL, NULL, NULL, EXP_UNSET);
+    page = exp_list_children(client, location, NULL, NULL, 200, EXP_UNSET, NULL, NULL, NULL, NULL, EXP_UNSET, NULL);
     if (page == NULL) {
         sprintf(message, " %.250s", exp_client_error(client));
         status(message);

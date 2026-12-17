@@ -1,7 +1,7 @@
 # Contributor: 7x <info@se7enx.com>
 # Maintainer: 7x <info@se7enx.com>
 pkgname=libexponentialcms
-pkgver=0.0.1
+pkgver=0.0.2
 pkgrel=0
 pkgdesc="C client of the Exponential CMS content REST API"
 url="https://github.com/se7enxweb/exponentialcms-client-c"
@@ -35,5 +35,5 @@ tools() {
 }
 
 sha512sums="
-0427c41cfc209bb994bdcd40dc1323e0c598219cc1d307dd9b6aedf52f159074d063f92a19c12a0c989e78712c0f5cb748650050e6b226be52d0829673b16a0d  exponentialcms-client-c-0.0.1.tar.gz
+35f09f9653abfac385048fad4ae01a5cc2dc547ad55fbf8a5a727b2c328ef6d293294acfc4f3ea8065939cfc6dcc27aeaa679bbebab24e347bb20e92e3dcf26f  exponentialcms-client-c-0.0.2.tar.gz
 "

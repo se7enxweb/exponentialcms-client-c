@@ -1,5 +1,5 @@
 $NetBSD$
 
-BLAKE2s (exponentialcms-client-c-0.0.1.tar.gz) = 16c83c58da1a3d8e2b3fa4aec9fca8f4795f23bb001d8139cf32b5faaf7e1ea3
-SHA512 (exponentialcms-client-c-0.0.1.tar.gz) = 0427c41cfc209bb994bdcd40dc1323e0c598219cc1d307dd9b6aedf52f159074d063f92a19c12a0c989e78712c0f5cb748650050e6b226be52d0829673b16a0d
-Size (exponentialcms-client-c-0.0.1.tar.gz) = 100814 bytes
+BLAKE2s (exponentialcms-client-c-0.0.2.tar.gz) = 822e2e5451b204ab2500012ac5f79aef26857c135996ebe653490ad7877e1986
+SHA512 (exponentialcms-client-c-0.0.2.tar.gz) = 35f09f9653abfac385048fad4ae01a5cc2dc547ad55fbf8a5a727b2c328ef6d293294acfc4f3ea8065939cfc6dcc27aeaa679bbebab24e347bb20e92e3dcf26f
+Size (exponentialcms-client-c-0.0.2.tar.gz) = 140221 bytes
