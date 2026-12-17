@@ -52,6 +52,22 @@ What the canonical core has that the copies at v0.0.1 do not:
 The DOS client also has `exp_cp437.c` and `exp_cp437.h` (UTF-8 to code page 437); they belong to that client, not to
 the core.
 
+## What the core has since 0.0.2
+
+The canonical core of 0.0.2 (contract schema `32822b8b68a6`) changed what the copies take in their next release:
+
+- `exp__call()` (`exp_internal.h`) sends any method (GET, POST, PUT, PATCH, DELETE) with a JSON body and
+  If-None-Match; `exp__get()` is `exp__call()` with GET. A 304 answer is NULL with `exp_client_not_modified()` set;
+  an error answer keeps its problem, decoded, for `exp_client_problem()` (the core calls the generated
+  `exp__dec_problem()`).
+- `exp__url_q_bool()`, `exp__url_q_strs()` and `exp__url_q_longs()`: booleans, and lists comma separated.
+- `ExpHttpRequest` has `method`, `body`, `body_len`, `if_none_match`, and `etag`/`etag_size` for the ETag of the
+  answer; a native transport (WinHTTP in the Win32 client) sends the method, the body with
+  `Content-Type: application/json` and If-None-Match, and copies the ETag. A socket transport needs no change.
+- `exp_client.h`: `exp_client_etag()`, `exp_client_not_modified()`, `exp_client_problem()`,
+  `exp_client_request()` and `exp_resolve()`.
+- The generator writes every operation, not only GET, and every cacheable GET takes `if_none_match` last.
+
 ## Changing the core
 
 1. Change it here, with a test in `tests/`, and release this repository.

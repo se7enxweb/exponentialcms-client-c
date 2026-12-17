@@ -17,7 +17,7 @@
 # SPDX-FileCopyrightText: 2026 7x (se7enx.com), Exponential Foundation and 7x
 # SPDX-License-Identifier: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
 
-VERSION = 0.0.1
+VERSION = 0.0.2
 SOVERSION = 0
 
 PREFIX = /usr/local

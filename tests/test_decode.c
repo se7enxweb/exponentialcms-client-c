@@ -113,6 +113,8 @@ static void test_errors(void)
     unsigned i;
     ExpUrl url;
     ExpClient *c;
+    static const long ids[] = { 2, 43, -5 };
+    static const char *functions[] = { "content/read", "a,b" };
 
     for (i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
         CHECK(exp_json_parse(a, bad[i], (unsigned long) strlen(bad[i]), error, sizeof(error)) == NULL);
@@ -128,6 +130,17 @@ static void test_errors(void)
     exp__url_q_long(&url, "offset", EXP_UNSET);
     exp__url_q_str(&url, "class", NULL);
     CHECK(strcmp(url.s, "/search?q=caf%C3%A9%20%26%20tea&limit=10") == 0);
+    exp__url_free(&url);
+
+    /* lists are comma separated (style form, explode false); booleans are true or false */
+    exp__url_init(&url);
+    exp__url_add(&url, "/access/capabilities");
+    exp__url_q_longs(&url, "nodeIds", ids, 3);
+    exp__url_q_strs(&url, "functions", functions, 2);
+    exp__url_q_strs(&url, "aliases", NULL, 0);
+    exp__url_q_bool(&url, "hidden", 1);
+    exp__url_q_bool(&url, "trash", -1);
+    CHECK(strcmp(url.s, "/access/capabilities?nodeIds=2,43,-5&functions=content%2Fread,a%2Cb&hidden=true") == 0);
     exp__url_free(&url);
 
     c = exp_client_new("https://www.example.com:8443/");

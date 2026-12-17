@@ -32,14 +32,14 @@ int main(void)
         printf("expcat: not a URL: %s\n", SITE);
         return 0;
     }
-    version = exp_get_version(client);
+    version = exp_get_version(client, NULL);
     if (version == NULL) {
         printf("expcat: %s\n", exp_client_error(client));
     } else {
         printf("kernel %s, API %ld, contract %s\n", version->kernel, version->api, version->schema_hash);
         exp_free(version);
     }
-    page = exp_list_children(client, 2, NULL, NULL, 10, EXP_UNSET, NULL, NULL, NULL, NULL, EXP_UNSET);
+    page = exp_list_children(client, 2, NULL, NULL, 10, EXP_UNSET, NULL, NULL, NULL, NULL, EXP_UNSET, NULL);
     if (page != NULL) {
         for (i = 0; i < page->items_count; i++) {
             printf("%6ld  %s\n", page->items[i]->main_location_id, page->items[i]->name);

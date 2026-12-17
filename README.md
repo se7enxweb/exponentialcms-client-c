@@ -36,7 +36,7 @@ From the [releases](https://github.com/se7enxweb/exponentialcms-client-c/release
 GitHub release and counts the download in the project's download statistics.
 
 ```sh
-tar xzf exponentialcms-client-c-0.0.1.tar.gz && cd exponentialcms-client-c-0.0.1
+tar xzf exponentialcms-client-c-0.0.2.tar.gz && cd exponentialcms-client-c-0.0.2
 make && make check && sudo make install                 # POSIX make: GNU make, bmake, OpenBSD make
 cmake -B build && cmake --build build && ctest --test-dir build && sudo cmake --install build   # or CMake
 ```
@@ -74,7 +74,7 @@ int main(void)
 
     if (!exp_net_open()) { fprintf(stderr, "%s\n", exp_net_error()); return 1; }
     client = exp_client_new("https://www.example.com");
-    page = exp_list_children(client, 2, NULL, NULL, 10, EXP_UNSET, NULL, NULL, NULL, NULL, EXP_UNSET);
+    page = exp_list_children(client, 2, NULL, NULL, 10, EXP_UNSET, NULL, NULL, NULL, NULL, EXP_UNSET, NULL);
     if (page == NULL) {
         fprintf(stderr, "%s\n", exp_client_error(client));
     } else {
@@ -92,14 +92,15 @@ cc prog.c $(pkg-config --cflags --libs libexponentialcms)
 ```
 
 ```cmake
-find_package(ExponentialCMS 0.0.1 REQUIRED)
+find_package(ExponentialCMS 0.0.2 REQUIRED)
 target_link_libraries(app PRIVATE ExponentialCMS::exponentialcms)          # or ExponentialCMS::exponentialcms_static
 ```
 
 - Every operation returns one block of memory (`exp_free()` releases the answer and everything it points to) or
   NULL; `exp_client_error()` says why (the network, TLS, the HTTP status with the problem's title and detail, the
   JSON) and `exp_client_status()` gives the HTTP status.
-- Optional parameters: `NULL` for a string, `EXP_UNSET` for an integer. A null or absent field reads as `NULL`,
+- Optional parameters: `NULL` for a string, `EXP_UNSET` for an integer, `-1` for a boolean, `NULL` and `0` for a
+  list. A null or absent field reads as `NULL`,
   `EXP_UNSET`, `-1` (booleans) or `has_<field> == 0` (numbers). Strings are UTF-8.
 - A content's `fields` depend on its class and stay JSON (`const ExpJson *`): `exp_json_get()`,
   `exp_json_string()` and the other readers of `exp_json.h` walk them. A rich text field has `text` and `html`.
@@ -107,10 +108,22 @@ target_link_libraries(app PRIVATE ExponentialCMS::exponentialcms)          # or 
   site serves a newer contract and the client can be regenerated.
 - One `ExpClient` is used by one thread at a time; separate clients may run in parallel once `exp_net_open()` has
   been called (it is not thread-safe itself).
-- The operations: `exp_get_version`, `exp_get_content`, `exp_get_content_by_remote_id`, `exp_get_location`,
-  `exp_list_children`, `exp_search`, `exp_resolve_path`, `exp_list_classes`, `exp_get_class`,
-  `exp_get_open_api_document`, and `exp_client_get()` for any other path. Manual pages: `libexponentialcms(3)`,
+- The operations: every operation of the contract, GET, POST and DELETE alike: `exp_get_version`,
+  `exp_get_content`, `exp_get_content_by_remote_id`, `exp_get_location`, `exp_list_children`, `exp_search`,
+  `exp_resolve_path`, `exp_list_classes`, `exp_get_class`, `exp_get_open_api_document`, and those of the editorial,
+  media and access feature sets (`exp_editorial_drafts_create`, `exp_editorial_drafts_publish`,
+  `exp_editorial_lock_acquire`, `exp_media_upload_sign`, `exp_access_check` and the rest; `exp_api.h` lists them),
+  `exp_client_get()` and `exp_client_request()` for any other path. Manual pages: `libexponentialcms(3)`,
   `exp_client_new(3)`, `exp_net_open(3)`, `exp_get_content(3)`, `exp_json_parse(3)`.
+- Arguments: the path parameters, the query parameters, the request body as JSON text (`body_json`, sent as
+  `application/json`; `NULL` sends none) and `if_none_match`. A list parameter is a pointer and a count, sent
+  comma separated.
+- `if_none_match`: pass the ETag of an earlier answer (`exp_client_etag()`); when the copy is current the server
+  answers 304, the function returns `NULL` and `exp_client_not_modified()` is 1.
+- Problems: after an error answer `exp_client_problem()` returns the RFC 9457 problem decoded (`type`, `title`,
+  `status`, `detail`, `code`, `request_id`) until the next request.
+- `exp_resolve(client, "/About", NULL, NULL)` sends the alias as `urlAlias` and as the deprecated `path`: a kernel
+  before the 6.0.15 contract knows only `path`, a current one takes `urlAlias` when both are sent.
 
 ## Build
 
@@ -298,7 +311,7 @@ The same contract, generated for other platforms. The contract itself is describ
 
 ## Versions
 
-The first version is 0.0.1 (`VERSION`). A version is a tag `v<version>` on `main`; a published version is never
+The first version was 0.0.1; the current one is in `VERSION`. A version is a tag `v<version>` on `main`; a published version is never
 changed or replaced.
 
 ## Licensing

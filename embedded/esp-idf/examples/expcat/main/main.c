@@ -71,14 +71,14 @@ void app_main(void)
         ESP_LOGE(TAG, "not a URL: %s", CONFIG_EXPCAT_SITE);
         return;
     }
-    version = exp_get_version(client);
+    version = exp_get_version(client, NULL);
     if (version == NULL) {
         ESP_LOGE(TAG, "%s", exp_client_error(client));
     } else {
         ESP_LOGI(TAG, "kernel %s, API %ld, contract %s", version->kernel, version->api, version->schema_hash);
         exp_free(version);
     }
-    page = exp_list_children(client, 2, NULL, NULL, 10, EXP_UNSET, NULL, NULL, NULL, NULL, EXP_UNSET);
+    page = exp_list_children(client, 2, NULL, NULL, 10, EXP_UNSET, NULL, NULL, NULL, NULL, EXP_UNSET, NULL);
     if (page != NULL) {
         for (i = 0; i < page->items_count; i++) {
             ESP_LOGI(TAG, "%6ld  %s", page->items[i]->main_location_id, page->items[i]->name);

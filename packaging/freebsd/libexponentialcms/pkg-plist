@@ -6,7 +6,7 @@ include/exponential/exp_json.h
 lib/libexponentialcms.a
 lib/libexponentialcms.so
 lib/libexponentialcms.so.0
-lib/libexponentialcms.so.0.0.1
+lib/libexponentialcms.so.0.0.2
 libdata/pkgconfig/libexponentialcms.pc
 share/man/man1/expcat.1.gz
 share/man/man1/expread.1.gz

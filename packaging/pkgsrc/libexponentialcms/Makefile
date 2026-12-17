@@ -1,6 +1,6 @@
 # $NetBSD$
 
-DISTNAME=	exponentialcms-client-c-0.0.1
+DISTNAME=	exponentialcms-client-c-0.0.2
 PKGNAME=	${DISTNAME:S/exponentialcms-client-c/libexponentialcms/}
 CATEGORIES=	www devel
 MASTER_SITES=	${MASTER_SITE_GITHUB:=se7enxweb/}

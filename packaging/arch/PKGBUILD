@@ -1,6 +1,6 @@
 # Maintainer: 7x <info@se7enx.com>
 pkgname=libexponentialcms
-pkgver=0.0.1
+pkgver=0.0.2
 pkgrel=1
 pkgdesc="C client of the Exponential CMS content REST API, with expcat and expread"
 arch=('x86_64' 'aarch64' 'i686' 'armv7h')

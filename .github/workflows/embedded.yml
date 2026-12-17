@@ -112,7 +112,7 @@ jobs:
           for t in curl mbedtls plain; do
             make clean >/dev/null
             make TRANSPORT=$t CFLAGS=-Os LIBRARIES="libexponentialcms.a .shlib-stamp" TOOLS= >/dev/null
-            { echo "### $t"; echo '```'; size -t libexponentialcms.a | tail -n +1; size libexponentialcms.so.0.0.1; echo '```'; } >> $out
+            { echo "### $t"; echo '```'; size -t libexponentialcms.a | tail -n +1; size libexponentialcms.so.$(cat VERSION); echo '```'; } >> $out
           done
           cat $out >> "$GITHUB_STEP_SUMMARY"
           cat $out

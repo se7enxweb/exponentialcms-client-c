@@ -1,5 +1,5 @@
 PORTNAME=	libexponentialcms
-DISTVERSION=	0.0.1
+DISTVERSION=	0.0.2
 CATEGORIES=	www devel
 MASTER_SITES=	https://github.com/se7enxweb/exponentialcms-client-c/releases/download/v${DISTVERSION}/
 DISTNAME=	exponentialcms-client-c-${DISTVERSION}
