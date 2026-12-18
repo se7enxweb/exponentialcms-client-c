@@ -36,6 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the release tag: scripts/dist.sh builds its archive once it exists
       - name: The source archive, and the checksums of the packaging recipes
         run: |
           scripts/dist.sh

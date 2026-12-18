@@ -22,6 +22,8 @@ jobs:
     steps:
       - run: apt-get update -q && apt-get install -y -q build-essential devscripts debhelper cmake pkgconf libcurl4-openssl-dev libncurses-dev git
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the release tag: scripts/dist.sh builds its archive once it exists
       - name: dpkg-buildpackage
         run: |
           git config --global --add safe.directory "$PWD"
@@ -40,6 +42,8 @@ jobs:
     steps:
       - run: dnf install -y -q rpm-build gcc cmake 'pkgconfig(libcurl)' 'pkgconfig(ncursesw)' git tar gzip python3
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the release tag: scripts/dist.sh builds its archive once it exists
       - name: rpmbuild
         run: |
           git config --global --add safe.directory "$PWD"
@@ -56,6 +60,8 @@ jobs:
     steps:
       - run: apk add --no-cache alpine-sdk cmake samurai curl-dev ncurses-dev git sudo
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the release tag: scripts/dist.sh builds its archive once it exists
       - name: abuild
         run: |
           git config --global --add safe.directory "$PWD"
@@ -76,6 +82,8 @@ jobs:
     steps:
       - run: pacman -Syu --noconfirm --needed base-devel cmake curl ncurses git
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the release tag: scripts/dist.sh builds its archive once it exists
       - name: makepkg
         run: |
           git config --global --add safe.directory "$PWD"
