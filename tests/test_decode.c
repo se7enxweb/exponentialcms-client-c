@@ -12,6 +12,7 @@
 #include "exp_internal.h"
 
 void exp__fill_content_page(ExpArena *a, ExpContentPage *s, const ExpJson *o);
+void exp__fill_rich_text(ExpArena *a, ExpRichText *s, const ExpJson *o);
 void exp__fill_version(ExpArena *a, ExpVersion *s, const ExpJson *o);
 
 static int failures = 0;
@@ -51,6 +52,8 @@ static void test_page(void)
     ExpContentPage page;
     ExpContent *first, *second;
     const ExpJson *body;
+    ExpRichText rich;
+    ExpRichTextCustomTag *tag;
     char latin[64];
 
     CHECK(root != NULL);
@@ -79,6 +82,21 @@ static void test_page(void)
     CHECK(strcmp(latin, "Gr\xFC\xDF" "e aus K\xF6ln ?") == 0);
     body = exp_json_get(second->fields, "body");
     CHECK(strcmp(exp_json_string(exp_json_get(body, "text"), ""), "Hello \"Amiga\"\nSecond line") == 0);
+    /* a rich text field with a custom tag inside a custom tag */
+    memset(&rich, 0, sizeof(rich));
+    exp__fill_rich_text(a, &rich, body);
+    CHECK(rich.custom_tags_count == 1);
+    if (rich.custom_tags_count == 1) {
+        tag = rich.custom_tags[0];
+        CHECK(strcmp(tag->name, "factbox") == 0 && tag->library == 1 && tag->inline_ == 0);
+        CHECK(tag->attributes_count == 1 && strcmp(tag->attributes[0]->value, "Facts") == 0);
+        CHECK(tag->children_count == 1);
+        if (tag->children_count == 1) {
+            tag = tag->children[0];
+            CHECK(strcmp(tag->name, "note") == 0 && tag->tag == NULL && strcmp(tag->text, "Nested") == 0);
+            CHECK(tag->errors_count == 1 && tag->children_count == 0);
+        }
+    }
     CHECK(exp_json_double(exp_json_get(exp_json_get(second->fields, "rating"), "average"), 0) == 4.5);
     exp_arena_free(a);
     free(text);
